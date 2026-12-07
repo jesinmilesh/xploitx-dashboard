@@ -113,6 +113,20 @@ h1, h2, h3, h4, p { margin: 0; }
   height: 30px;
   background: rgba(148, 163, 184, 0.35);
 }
+.logo-collab {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ECFDF5, #EFF6FF);
+  border: 1px solid #A7F3D0;
+  color: #059669;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  box-shadow: 0 4px 12px rgba(0, 200, 100, 0.14);
+  flex-shrink: 0;
+}
 
 .auth-hero-copy { display: flex; flex-direction: column; gap: 0.75rem; }
 .hero-badge {
