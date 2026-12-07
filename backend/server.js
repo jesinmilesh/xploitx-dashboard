@@ -5,8 +5,6 @@ const { isServerless } = require('./src/config/env');
 const { initialiseDatabase, isDbMongo } = require('./src/config/database');
 const { createApp } = require('./src/app');
 const { sendEmail, getEmailHeaderHtml, getEmailFooterHtml, wrapEmailHtml } = require('./src/services/emailService');
-const { sendSMS } = require('./src/services/smsService');
-const { generateQrWithLogo, generateODPdfInternal } = require('./src/services/odService');
 
 const app = createApp();
 
@@ -54,8 +52,5 @@ app.sendEmail = sendEmail;
 app.getEmailHeaderHtml = getEmailHeaderHtml;
 app.getEmailFooterHtml = getEmailFooterHtml;
 app.wrapEmailHtml = wrapEmailHtml;
-app.generateQrWithLogo = generateQrWithLogo;
-app.generateODPdfInternal = generateODPdfInternal;
-app.sendSMS = sendSMS;
 
 module.exports = app;

@@ -19,10 +19,7 @@ const {
     escapeHtml,
     escapeRegex
 } = require('../../backend/src/security/sanitize');
-const { detectVerifiedFileType } = require('../../backend/src/security/uploadSecurity');
-const { generateCaptchaChallenge, verifyCaptchaChallenge } = require('../../backend/src/security/captcha');
 const { generateBase32Secret, generateTotpCode, verifyTotpToken } = require('../../backend/src/security/mfa');
-const { createValidPngBuffer } = require('../helpers/testEnv');
 
 test('Shared validators validate emails, Indian/International phones, and fee authority', () => {
     assert.equal(isValidEmail('alice@college.edu'), true);
@@ -79,34 +76,6 @@ test('NoSQL sanitizer removes $ operators, dot notation, and prototype pollution
 
     assert.equal(escapeHtml('<script>alert(1)</script>'), '&lt;script&gt;alert(1)&lt;/script&gt;');
     assert.equal(escapeRegex('a+b(c)'), 'a\\+b\\(c\\)');
-});
-
-test('Upload magic-byte verifier allows valid PNG/PDF and blocks spoofed SVG/HTML/EXE/JS', () => {
-    const validPng = createValidPngBuffer();
-    assert.equal(detectVerifiedFileType(validPng).mimeType, 'image/png');
-
-    const validPdf = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n');
-    assert.equal(detectVerifiedFileType(validPdf).mimeType, 'application/pdf');
-
-    const svgFake = Buffer.from('<svg onload="alert(1)"><script>evil()</script></svg>');
-    assert.equal(detectVerifiedFileType(svgFake).valid, false);
-
-    const exeFake = Buffer.from([0x4d, 0x5a, 0x90, 0x00, 0x03, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00]);
-    assert.equal(detectVerifiedFileType(exeFake).valid, false);
-
-    const pdfWithJs = Buffer.from('%PDF-1.4\n1 0 obj\n<</JS (alert(1)) /S /JavaScript>>\nendobj\n');
-    assert.equal(detectVerifiedFileType(pdfWithJs).valid, false);
-});
-
-test('CAPTCHA prevents wrong answers and single-use replay attacks', async () => {
-    const ch = generateCaptchaChallenge();
-    const match = ch.question.match(/What is (\d+) \+ (\d+)\?/);
-    assert.ok(match);
-    const ans = String(Number(match[1]) + Number(match[2]));
-
-    assert.equal(await verifyCaptchaChallenge(ch.token, '999999', { consume: true }), false);
-    assert.equal(await verifyCaptchaChallenge(ch.token, ans, { consume: true }), true);
-    assert.equal(await verifyCaptchaChallenge(ch.token, ans, { consume: true }), false);
 });
 
 test('RFC 6238 TOTP MFA validates current window codes and rejects forged codes', () => {

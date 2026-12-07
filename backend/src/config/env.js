@@ -224,9 +224,9 @@ function getBootstrapOperators() {
     // Legacy / owner-supplied per-operator credentials (bcrypt hashes or passwords hashed at startup)
     const namedAdminMappings = [
         { envKey: 'ADMIN_PASS_ADMINISTRATOR', username: 'Administrator', role: ROLES.SUPER_ADMIN },
+        { envKey: 'ADMIN_PASS_DIRECTOR', username: 'Director', role: ROLES.SUPER_ADMIN },
         { envKey: 'ADMIN_PASS_JESIN', username: 'Jesin Milesh', role: ROLES.ADMIN },
         { envKey: 'ADMIN_PASS_ASHISH', username: 'Ashish', role: ROLES.ADMIN },
-        { envKey: 'ADMIN_PASS_MADHU', username: 'Madhu', role: ROLES.ADMIN },
         { envKey: 'ADMIN_PASS_JESHWANTH', username: 'Jeshwanth', role: ROLES.ADMIN }
     ];
     for (const mapping of namedAdminMappings) {

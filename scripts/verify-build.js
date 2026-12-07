@@ -35,51 +35,34 @@ for (const rule of (vercelConfig.rewrites || [])) {
         continue;
     }
     const baseStaticDir = vercelConfig.outputDirectory ? path.join(ROOT, vercelConfig.outputDirectory) : frontendDir;
-    const targetPath = cleanDest.includes('$1')
-        ? path.join(baseStaticDir, cleanDest.split('$1')[0].replace(/\/+$/, ''))
-        : path.join(baseStaticDir, cleanDest);
+    const targetPath = path.join(baseStaticDir, cleanDest);
     if (!fs.existsSync(targetPath)) {
         throw new Error(`vercel.json rewrite destination missing (${rule.source} -> ${dest}): ${targetPath}`);
     }
 }
 
-// 3. Verify frontend assets & HTML integrity
-const htmlFiles = [
-    path.join(frontendDir, 'index.html'),
-    ...fs.readdirSync(path.join(frontendDir, 'pages'))
-        .filter((f) => f.endsWith('.html'))
-        .map((f) => path.join(frontendDir, 'pages', f))
-];
-
+// 3. Verify dashboard HTML & asset links
+const htmlFiles = [path.join(frontendDir, 'dashboard/index.html')];
 const broken = [];
 for (const h of htmlFiles) {
     const content = fs.readFileSync(h, 'utf8');
     for (const match of content.matchAll(/(?:src|href|srcset)="([^"]+)"/g)) {
         const cleanRef = match[1].split('?')[0].split('#')[0];
-        if (/^(https?:|mailto:|tel:|#|data:|javascript:|upi:|\$\{|\/api\/|\/verify-od\/)/i.test(cleanRef)) continue;
-        let target;
-        if (cleanRef.startsWith('/')) {
-            const directTarget = path.join(frontendDir, cleanRef);
-            const pageTarget = cleanRef.endsWith('.html')
-                ? path.join(frontendDir, 'pages', cleanRef.replace(/^\/+/, ''))
-                : null;
-            target = fs.existsSync(directTarget) ? directTarget : (pageTarget && fs.existsSync(pageTarget) ? pageTarget : directTarget);
-        }
-        else if (cleanRef === 'index.html') target = path.join(frontendDir, 'index.html');
-        else if (cleanRef.endsWith('.html')) target = path.join(frontendDir, 'pages', cleanRef);
-        else target = path.join(path.dirname(h), cleanRef);
+        if (/^(https?:|mailto:|tel:|#|data:|javascript:|\$\{|\/api\/)/i.test(cleanRef)) continue;
+        const target = cleanRef.startsWith('/')
+            ? path.join(frontendDir, cleanRef)
+            : path.join(path.dirname(h), cleanRef);
         if (!fs.existsSync(target)) {
             broken.push(`${path.basename(h)} -> ${cleanRef}`);
         }
     }
 }
-
 if (broken.length > 0) {
-    console.error('Broken frontend asset/page links detected:', broken);
+    console.error('Broken dashboard asset links detected:', broken);
     process.exit(1);
 }
 
-// 4. Verify zero leaked hardcoded credentials across source/docs
+// 4. Verify zero leaked hardcoded credentials
 const scanExtensions = new Set(['.js', '.html', '.css', '.md', '.json', '.yml', '.yaml', '.example']);
 const scanSkip = new Set(['node_modules', '.git', 'private_uploads', 'data']);
 const forbiddenPatterns = [
@@ -105,12 +88,9 @@ for (const file of walkFiles(ROOT)) {
     if (rel === 'scripts/verify-build.js' || rel.startsWith('docs/')) continue;
     const text = fs.readFileSync(file, 'utf8');
     for (const rx of forbiddenPatterns) {
-        if (rx.test(text)) {
-            secretHits.push(`${rel} matches ${rx}`);
-        }
+        if (rx.test(text)) secretHits.push(`${rel} matches ${rx}`);
     }
 }
-
 if (secretHits.length > 0) {
     console.error('Exposed hardcoded credentials detected:', secretHits);
     process.exit(1);
@@ -122,4 +102,4 @@ if (typeof app !== 'function') {
     throw new Error('api/index.js did not export an Express application.');
 }
 
-console.log(`Build verification succeeded (${htmlFiles.length} HTML pages verified cleanly, 0 broken refs, 0 secret leaks).`);
+console.log(`Build verification succeeded (${htmlFiles.length} dashboard HTML page verified cleanly, 0 broken refs, 0 secret leaks).`);

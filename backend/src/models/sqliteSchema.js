@@ -315,12 +315,209 @@ async function initSqliteSchema(db) {
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )`);
 
+    // ==========================================
+    // OPERATIONS & INTELLIGENCE DASHBOARD TABLES
+    // ==========================================
+    await db.run(`CREATE TABLE IF NOT EXISTS ops_sponsors (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        sponsor_id TEXT UNIQUE NOT NULL,
+        company_name TEXT NOT NULL,
+        company_name_lower TEXT UNIQUE NOT NULL,
+        website TEXT DEFAULT '',
+        contact_person TEXT NOT NULL,
+        designation TEXT DEFAULT '',
+        email TEXT DEFAULT '',
+        email_lower TEXT DEFAULT '',
+        phone TEXT DEFAULT '',
+        industry TEXT DEFAULT '',
+        location TEXT DEFAULT '',
+        country TEXT DEFAULT 'India',
+        sponsorship_category TEXT DEFAULT 'General',
+        expected_amount REAL DEFAULT 0,
+        negotiated_amount REAL DEFAULT 0,
+        committed_amount REAL DEFAULT 0,
+        received_amount REAL DEFAULT 0,
+        status TEXT DEFAULT 'Not Contacted',
+        communication_method TEXT DEFAULT 'Initial Email',
+        assigned_organizer TEXT DEFAULT '',
+        contacted_by TEXT DEFAULT '',
+        first_contact_at DATETIME,
+        last_contact_at DATETIME,
+        next_follow_up_at DATETIME,
+        notes TEXT DEFAULT '',
+        proposal_url TEXT DEFAULT '',
+        created_by TEXT DEFAULT 'SYSTEM',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`);
+
+    await db.run(`CREATE TABLE IF NOT EXISTS ops_sponsor_activities (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        activity_id TEXT UNIQUE NOT NULL,
+        sponsor_id TEXT NOT NULL,
+        activity_type TEXT NOT NULL,
+        activity_date DATETIME NOT NULL,
+        performed_by TEXT NOT NULL,
+        outcome TEXT DEFAULT '',
+        notes TEXT DEFAULT '',
+        next_action TEXT DEFAULT '',
+        next_follow_up_at DATETIME,
+        status_after TEXT DEFAULT '',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`);
+
+    await db.run(`CREATE TABLE IF NOT EXISTS ops_task_departments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        dept_id TEXT UNIQUE NOT NULL,
+        name TEXT NOT NULL,
+        name_lower TEXT UNIQUE NOT NULL,
+        description TEXT DEFAULT '',
+        lead_member_id TEXT DEFAULT '',
+        is_active INTEGER DEFAULT 1,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`);
+
+    await db.run(`CREATE TABLE IF NOT EXISTS ops_organizer_members (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        member_id TEXT UNIQUE NOT NULL,
+        admin_username TEXT DEFAULT '',
+        full_name TEXT NOT NULL,
+        email TEXT NOT NULL,
+        email_lower TEXT UNIQUE NOT NULL,
+        phone TEXT DEFAULT '',
+        department TEXT NOT NULL,
+        designation TEXT DEFAULT 'Coordinator',
+        reporting_manager TEXT DEFAULT '',
+        joining_date TEXT DEFAULT '',
+        responsibilities TEXT DEFAULT '',
+        is_active INTEGER DEFAULT 1,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`);
+
+    await db.run(`CREATE TABLE IF NOT EXISTS ops_tasks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        task_id TEXT UNIQUE NOT NULL,
+        title TEXT NOT NULL,
+        description TEXT DEFAULT '',
+        department TEXT NOT NULL,
+        assigned_to TEXT DEFAULT '',
+        assigned_to_name TEXT DEFAULT '',
+        created_by TEXT NOT NULL,
+        priority TEXT DEFAULT 'Medium',
+        status TEXT DEFAULT 'Not Started',
+        progress INTEGER DEFAULT 0,
+        start_date DATETIME,
+        due_date DATETIME,
+        expected_completion_date DATETIME,
+        completed_at DATETIME,
+        dependencies TEXT DEFAULT '[]',
+        blockers TEXT DEFAULT '',
+        attachments TEXT DEFAULT '[]',
+        comments TEXT DEFAULT '[]',
+        completion_notes TEXT DEFAULT '',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`);
+
+    await db.run(`CREATE TABLE IF NOT EXISTS ops_daily_work_reports (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        report_id TEXT UNIQUE NOT NULL,
+        report_date TEXT NOT NULL,
+        member_id TEXT NOT NULL,
+        member_name TEXT NOT NULL,
+        department TEXT NOT NULL,
+        tasks_worked_on TEXT DEFAULT '[]',
+        completed_work TEXT NOT NULL,
+        ongoing_work TEXT DEFAULT '',
+        blockers TEXT DEFAULT '',
+        support_required TEXT DEFAULT '',
+        next_day_plan TEXT DEFAULT '',
+        time_spent_hours REAL DEFAULT 0,
+        attachments TEXT DEFAULT '[]',
+        review_status TEXT DEFAULT 'PENDING',
+        reviewed_by TEXT DEFAULT '',
+        reviewed_at DATETIME,
+        review_comments TEXT DEFAULT '',
+        submitted_by TEXT NOT NULL,
+        submitted_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`);
+
+    await db.run(`CREATE TABLE IF NOT EXISTS ops_operational_targets (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        target_id TEXT UNIQUE NOT NULL,
+        metric TEXT NOT NULL,
+        label TEXT NOT NULL,
+        department TEXT DEFAULT 'ALL',
+        target_value REAL NOT NULL,
+        start_date TEXT NOT NULL,
+        end_date TEXT DEFAULT '',
+        created_by TEXT NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`);
+
+    await db.run(`CREATE TABLE IF NOT EXISTS ops_preparation_milestones (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        milestone_id TEXT UNIQUE NOT NULL,
+        category TEXT NOT NULL,
+        title TEXT NOT NULL,
+        description TEXT DEFAULT '',
+        department TEXT DEFAULT 'Event Management',
+        status TEXT DEFAULT 'Pending',
+        target_value REAL DEFAULT 100,
+        current_value REAL DEFAULT 0,
+        unit TEXT DEFAULT '%',
+        responsible_person TEXT DEFAULT '',
+        due_date TEXT DEFAULT '',
+        dependencies TEXT DEFAULT '[]',
+        evidence TEXT DEFAULT '',
+        notes TEXT DEFAULT '',
+        updated_by TEXT DEFAULT 'SYSTEM',
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`);
+
+    await db.run(`CREATE TABLE IF NOT EXISTS ops_expenses (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        expense_id TEXT UNIQUE NOT NULL,
+        category TEXT NOT NULL,
+        description TEXT NOT NULL,
+        amount REAL NOT NULL,
+        expense_date TEXT NOT NULL,
+        department TEXT NOT NULL,
+        recorded_by TEXT NOT NULL,
+        payment_status TEXT DEFAULT 'UNPAID',
+        approval_status TEXT DEFAULT 'PENDING',
+        approved_by TEXT DEFAULT '',
+        approved_at DATETIME,
+        supporting_doc TEXT DEFAULT '',
+        notes TEXT DEFAULT '',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`);
+
+    await db.run(`CREATE TABLE IF NOT EXISTS ops_notification_reads (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        username_lower TEXT NOT NULL,
+        notification_key TEXT NOT NULL,
+        read_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(username_lower, notification_key)
+    )`);
+
     await db.exec(`
         CREATE INDEX IF NOT EXISTS idx_members_team_db ON members(team_db_id);
         CREATE INDEX IF NOT EXISTS idx_members_email ON members(LOWER(email));
         CREATE INDEX IF NOT EXISTS idx_team_messages_team_created ON team_messages(team_id, created_at DESC, id DESC);
         CREATE INDEX IF NOT EXISTS idx_team_notifications_team ON team_notifications(team_id, is_read, created_at DESC);
         CREATE INDEX IF NOT EXISTS idx_od_letters_team ON od_letters(team_id, status);
+        CREATE INDEX IF NOT EXISTS idx_ops_sponsors_status ON ops_sponsors(status, next_follow_up_at);
+        CREATE INDEX IF NOT EXISTS idx_ops_sponsor_act_sponsor ON ops_sponsor_activities(sponsor_id, activity_date DESC);
+        CREATE INDEX IF NOT EXISTS idx_ops_tasks_status_dept ON ops_tasks(status, department, due_date);
+        CREATE INDEX IF NOT EXISTS idx_ops_work_reports_date ON ops_daily_work_reports(report_date DESC, member_id);
+        CREATE INDEX IF NOT EXISTS idx_ops_expenses_status ON ops_expenses(approval_status, expense_date DESC);
     `);
 }
 

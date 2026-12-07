@@ -187,8 +187,11 @@ const createOperatorSchema = z.object({
     role: z.enum([
         ROLES.SUPER_ADMIN,
         ROLES.ADMIN,
+        ROLES.OPERATIONS_MANAGER,
         ROLES.COORDINATOR,
+        ROLES.SPONSORSHIP_LEAD,
         ROLES.REGISTRATION_MANAGER,
+        ROLES.TEAM_MEMBER,
         ROLES.ATTENDANCE_MANAGER
     ]),
     password: z.string().min(10, 'Operator password must be at least 10 characters.').max(128)

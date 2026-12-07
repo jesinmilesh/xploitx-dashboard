@@ -217,7 +217,7 @@ const adminUserSchema = new mongoose.Schema({
     role: {
         type: String,
         required: true,
-        enum: ['super_admin', 'admin', 'coordinator', 'registration_manager', 'attendance_manager'],
+        enum: ['super_admin', 'admin', 'operations_manager', 'coordinator', 'sponsorship_lead', 'registration_manager', 'team_member', 'attendance_manager'],
         default: 'admin'
     },
     password_hash: { type: String, required: true },
@@ -254,6 +254,190 @@ const internationalInterestSchema = new mongoose.Schema({
     created_at: { type: Date, default: Date.now }
 });
 
+// ==========================================
+// OPERATIONS & INTELLIGENCE DASHBOARD SCHEMAS
+// ==========================================
+const sponsorSchema = new mongoose.Schema({
+    sponsor_id: { type: String, unique: true, required: true, index: true },
+    company_name: { type: String, required: true },
+    company_name_lower: { type: String, unique: true, required: true, index: true },
+    website: { type: String, default: '' },
+    contact_person: { type: String, required: true },
+    designation: { type: String, default: '' },
+    email: { type: String, default: '' },
+    email_lower: { type: String, index: true, default: '' },
+    phone: { type: String, default: '' },
+    industry: { type: String, default: '' },
+    location: { type: String, default: '' },
+    country: { type: String, default: 'India' },
+    sponsorship_category: { type: String, default: 'General' },
+    expected_amount: { type: Number, default: 0, min: 0 },
+    negotiated_amount: { type: Number, default: 0, min: 0 },
+    committed_amount: { type: Number, default: 0, min: 0 },
+    received_amount: { type: Number, default: 0, min: 0 },
+    status: { type: String, default: 'Not Contacted', index: true },
+    communication_method: { type: String, default: 'Initial Email' },
+    assigned_organizer: { type: String, default: '' },
+    contacted_by: { type: String, default: '' },
+    first_contact_at: Date,
+    last_contact_at: Date,
+    next_follow_up_at: { type: Date, index: true },
+    notes: { type: String, default: '' },
+    proposal_url: { type: String, default: '' },
+    created_by: { type: String, default: 'SYSTEM' },
+    created_at: { type: Date, default: Date.now, index: true },
+    updated_at: { type: Date, default: Date.now }
+});
+
+const sponsorActivitySchema = new mongoose.Schema({
+    activity_id: { type: String, unique: true, required: true, index: true },
+    sponsor_id: { type: String, required: true, index: true },
+    activity_type: { type: String, required: true, index: true },
+    activity_date: { type: Date, required: true, default: Date.now, index: true },
+    performed_by: { type: String, required: true },
+    outcome: { type: String, default: '' },
+    notes: { type: String, default: '' },
+    next_action: { type: String, default: '' },
+    next_follow_up_at: Date,
+    status_after: { type: String, default: '' },
+    created_at: { type: Date, default: Date.now }
+});
+sponsorActivitySchema.index({ sponsor_id: 1, activity_date: -1 });
+
+const taskDepartmentSchema = new mongoose.Schema({
+    dept_id: { type: String, unique: true, required: true, index: true },
+    name: { type: String, required: true },
+    name_lower: { type: String, unique: true, required: true, index: true },
+    description: { type: String, default: '' },
+    lead_member_id: { type: String, default: '' },
+    is_active: { type: Boolean, default: true },
+    created_at: { type: Date, default: Date.now },
+    updated_at: { type: Date, default: Date.now }
+});
+
+const organizerMemberSchema = new mongoose.Schema({
+    member_id: { type: String, unique: true, required: true, index: true },
+    admin_username: { type: String, default: '', index: true },
+    full_name: { type: String, required: true },
+    email: { type: String, required: true },
+    email_lower: { type: String, unique: true, required: true, index: true },
+    phone: { type: String, default: '' },
+    department: { type: String, required: true, index: true },
+    designation: { type: String, default: 'Coordinator' },
+    reporting_manager: { type: String, default: '' },
+    joining_date: { type: String, default: '' },
+    responsibilities: { type: String, default: '' },
+    is_active: { type: Boolean, default: true, index: true },
+    created_at: { type: Date, default: Date.now },
+    updated_at: { type: Date, default: Date.now }
+});
+
+const taskSchema = new mongoose.Schema({
+    task_id: { type: String, unique: true, required: true, index: true },
+    title: { type: String, required: true },
+    description: { type: String, default: '' },
+    department: { type: String, required: true, index: true },
+    assigned_to: { type: String, default: '', index: true },
+    assigned_to_name: { type: String, default: '' },
+    created_by: { type: String, required: true },
+    priority: { type: String, default: 'Medium', index: true },
+    status: { type: String, default: 'Not Started', index: true },
+    progress: { type: Number, default: 0, min: 0, max: 100 },
+    start_date: Date,
+    due_date: { type: Date, index: true },
+    expected_completion_date: Date,
+    completed_at: { type: Date, index: true },
+    dependencies: { type: [String], default: [] },
+    blockers: { type: String, default: '' },
+    attachments: { type: [String], default: [] },
+    comments: { type: [{ author: String, text: String, created_at: Date }], default: [] },
+    completion_notes: { type: String, default: '' },
+    created_at: { type: Date, default: Date.now, index: true },
+    updated_at: { type: Date, default: Date.now }
+});
+
+const dailyWorkReportSchema = new mongoose.Schema({
+    report_id: { type: String, unique: true, required: true, index: true },
+    report_date: { type: String, required: true, index: true },
+    member_id: { type: String, required: true, index: true },
+    member_name: { type: String, required: true },
+    department: { type: String, required: true, index: true },
+    tasks_worked_on: { type: [String], default: [] },
+    completed_work: { type: String, required: true },
+    ongoing_work: { type: String, default: '' },
+    blockers: { type: String, default: '' },
+    support_required: { type: String, default: '' },
+    next_day_plan: { type: String, default: '' },
+    time_spent_hours: { type: Number, default: 0, min: 0 },
+    attachments: { type: [String], default: [] },
+    review_status: { type: String, default: 'PENDING', enum: ['PENDING', 'ACKNOWLEDGED', 'NEEDS_FOLLOWUP'], index: true },
+    reviewed_by: { type: String, default: '' },
+    reviewed_at: Date,
+    review_comments: { type: String, default: '' },
+    submitted_by: { type: String, required: true },
+    submitted_at: { type: Date, default: Date.now, index: true },
+    updated_at: { type: Date, default: Date.now }
+});
+dailyWorkReportSchema.index({ report_date: -1, member_id: 1 });
+
+const operationalTargetSchema = new mongoose.Schema({
+    target_id: { type: String, unique: true, required: true, index: true },
+    metric: { type: String, required: true, index: true },
+    label: { type: String, required: true },
+    department: { type: String, default: 'ALL', index: true },
+    target_value: { type: Number, required: true, min: 0 },
+    start_date: { type: String, required: true, index: true },
+    end_date: { type: String, default: '' },
+    created_by: { type: String, required: true },
+    created_at: { type: Date, default: Date.now },
+    updated_at: { type: Date, default: Date.now }
+});
+
+const preparationMilestoneSchema = new mongoose.Schema({
+    milestone_id: { type: String, unique: true, required: true, index: true },
+    category: { type: String, required: true, index: true },
+    title: { type: String, required: true },
+    description: { type: String, default: '' },
+    department: { type: String, default: 'Event Management' },
+    status: { type: String, default: 'Pending', enum: ['Pending', 'In Progress', 'Completed', 'Blocked'], index: true },
+    target_value: { type: Number, default: 100, min: 1 },
+    current_value: { type: Number, default: 0, min: 0 },
+    unit: { type: String, default: '%' },
+    responsible_person: { type: String, default: '' },
+    due_date: { type: String, default: '' },
+    dependencies: { type: [String], default: [] },
+    evidence: { type: String, default: '' },
+    notes: { type: String, default: '' },
+    updated_by: { type: String, default: 'SYSTEM' },
+    updated_at: { type: Date, default: Date.now },
+    created_at: { type: Date, default: Date.now }
+});
+
+const expenseSchema = new mongoose.Schema({
+    expense_id: { type: String, unique: true, required: true, index: true },
+    category: { type: String, required: true, index: true },
+    description: { type: String, required: true },
+    amount: { type: Number, required: true, min: 0 },
+    expense_date: { type: String, required: true, index: true },
+    department: { type: String, required: true, index: true },
+    recorded_by: { type: String, required: true },
+    payment_status: { type: String, default: 'UNPAID', enum: ['PAID', 'UNPAID', 'REIMBURSED'] },
+    approval_status: { type: String, default: 'PENDING', enum: ['PENDING', 'APPROVED', 'REJECTED'], index: true },
+    approved_by: { type: String, default: '' },
+    approved_at: Date,
+    supporting_doc: { type: String, default: '' },
+    notes: { type: String, default: '' },
+    created_at: { type: Date, default: Date.now },
+    updated_at: { type: Date, default: Date.now }
+});
+
+const opsNotificationReadSchema = new mongoose.Schema({
+    username_lower: { type: String, required: true, index: true },
+    notification_key: { type: String, required: true },
+    read_at: { type: Date, default: Date.now }
+});
+opsNotificationReadSchema.index({ username_lower: 1, notification_key: 1 }, { unique: true });
+
 const Team = mongoose.models.Team || mongoose.model('Team', teamSchema);
 const Member = mongoose.models.Member || mongoose.model('Member', memberSchema);
 const Attendance = mongoose.models.Attendance || mongoose.model('Attendance', attendanceSchema);
@@ -274,6 +458,16 @@ const AdminUser = mongoose.models.AdminUser || mongoose.model('AdminUser', admin
 const PaymentProofBlob = mongoose.models.PaymentProofBlob || mongoose.model('PaymentProofBlob', paymentProofBlobSchema);
 const UsedCaptcha = mongoose.models.UsedCaptcha || mongoose.model('UsedCaptcha', usedCaptchaSchema);
 const InternationalInterest = mongoose.models.InternationalInterest || mongoose.model('InternationalInterest', internationalInterestSchema);
+const Sponsor = mongoose.models.Sponsor || mongoose.model('Sponsor', sponsorSchema);
+const SponsorActivity = mongoose.models.SponsorActivity || mongoose.model('SponsorActivity', sponsorActivitySchema);
+const TaskDepartment = mongoose.models.TaskDepartment || mongoose.model('TaskDepartment', taskDepartmentSchema);
+const OrganizerMember = mongoose.models.OrganizerMember || mongoose.model('OrganizerMember', organizerMemberSchema);
+const Task = mongoose.models.Task || mongoose.model('Task', taskSchema);
+const DailyWorkReport = mongoose.models.DailyWorkReport || mongoose.model('DailyWorkReport', dailyWorkReportSchema);
+const OperationalTarget = mongoose.models.OperationalTarget || mongoose.model('OperationalTarget', operationalTargetSchema);
+const PreparationMilestone = mongoose.models.PreparationMilestone || mongoose.model('PreparationMilestone', preparationMilestoneSchema);
+const Expense = mongoose.models.Expense || mongoose.model('Expense', expenseSchema);
+const OpsNotificationRead = mongoose.models.OpsNotificationRead || mongoose.model('OpsNotificationRead', opsNotificationReadSchema);
 
 module.exports = {
     Team,
@@ -295,5 +489,15 @@ module.exports = {
     AdminUser,
     PaymentProofBlob,
     UsedCaptcha,
-    InternationalInterest
+    InternationalInterest,
+    Sponsor,
+    SponsorActivity,
+    TaskDepartment,
+    OrganizerMember,
+    Task,
+    DailyWorkReport,
+    OperationalTarget,
+    PreparationMilestone,
+    Expense,
+    OpsNotificationRead
 };

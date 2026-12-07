@@ -5,7 +5,6 @@ const { Otp, PhoneOtp } = require('../models/mongooseModels');
 const { hashOtp, generateSecureOtp, timingSafeEqualHex } = require('../security/crypto');
 const { signSessionToken, verifySessionToken } = require('../security/secrets');
 const { getEmailHeaderHtml, getEmailFooterHtml, wrapEmailHtml, sendEmail } = require('./emailService');
-const { sendSMS } = require('./smsService');
 
 const OTP_DURATION_MINUTES = 10;
 const RESEND_COOLDOWN_SECONDS = 30;
@@ -370,7 +369,7 @@ async function sendPhoneOtpChallenge({ phone, purpose = 'registration' }) {
 
     const otp = generateSecureOtp();
     await savePhoneOtp({ phone: cleanPhone, otp, purpose });
-    const smsRes = await sendSMS({ to: cleanPhone, otp });
+    const smsRes = { sent: false, reason: 'SMS disabled' };
 
     if (!smsRes.success) {
         await deletePhoneOtp(cleanPhone, purpose);

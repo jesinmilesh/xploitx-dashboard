@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>XPLOITX DASHBOARD</title>
+  <meta name="description" content="XPLOITX DASHBOARD — Operations, Registration, Sponsorship &amp; Readiness Intelligence.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="icon" type="image/jpeg" href="/assets/brand/Favicon.jpeg">
+  <link rel="stylesheet" href="/dashboard/css/dashboard.css">
+</head>
+<body>
+  <!-- ==================== AUTHENTICATION GATE ==================== -->
+  <div id="auth-gate" class="auth-gate">
+    <div class="auth-shell">
+      <!-- Left Brand Showcase -->
+      <div class="auth-hero">
+        <div class="auth-logos">
+          <div class="logo-pill" title="Prathyusha Engineering College">
+            <img src="/assets/brand/PEC Logo.png" alt="College Logo">
+          </div>
+          <span class="logo-divider" aria-hidden="true"></span>
+          <div class="logo-pill dark" title="XPLOITX">
+            <img src="/assets/brand/xploitx_logo.png" alt="XPLOITX Logo">
+          </div>
+        </div>
+
+        <div class="auth-hero-copy">
+          <span class="hero-badge"><span class="pulse-dot"></span> LIVE OPERATIONS COMMAND</span>
+          <h1>XPLOITX DASHBOARD</h1>
+          <p>Unified operational intelligence for registrations, sponsorship pipeline, organizing team tasks, financials, and readiness tracking.</p>
+        </div>
+
+        <div class="auth-highlights">
+          <div class="highlight-item">
+            <i class="fas fa-chart-line"></i>
+            <div>
+              <strong>Real-Time Telemetry</strong>
+              <span>Live MongoDB registration &amp; team analytics</span>
+            </div>
+          </div>
+          <div class="highlight-item">
+            <i class="fas fa-handshake"></i>
+            <div>
+              <strong>Sponsorship CRM</strong>
+              <span>Outreach tracking, follow-ups &amp; financials</span>
+            </div>
+          </div>
+          <div class="highlight-item">
+            <i class="fas fa-shield-halved"></i>
+            <div>
+              <strong>Role-Based Security</strong>
+              <span>MFA-protected access &amp; full audit trail</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Sign-In Form -->
+      <div class="auth-card">
+        <div class="auth-card-head">
+          <h2>Operator Sign In</h2>
+          <p>Enter your authorized credentials to access XPLOITX DASHBOARD.</p>
+        </div>
+
+        <form id="login-form" class="auth-form">
+          <div class="field">
+            <label for="login-username">Operator Username</label>
+            <div class="input-icon-wrap">
+              <i class="fas fa-user-shield input-icon"></i>
+              <input id="login-username" name="username" type="text" required autocomplete="username" placeholder="e.g. Director">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="login-password">Password</label>
+            <div class="input-icon-wrap">
+              <i class="fas fa-lock input-icon"></i>
+              <input id="login-password" name="password" type="password" required autocomplete="current-password" placeholder="Enter your password">
+              <button id="toggle-pass-btn" type="button" class="input-eye-btn" aria-label="Toggle password visibility">
+                <i class="fas fa-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="mfa-group" class="field hidden">
+            <label for="login-mfa">Authenticator 6-Digit Code (MFA)</label>
+            <div class="input-icon-wrap">
+              <i class="fas fa-key input-icon"></i>
+              <input id="login-mfa" name="code" type="text" inputmode="numeric" maxlength="6" placeholder="000000">
+            </div>
+            <input id="login-challenge" type="hidden">
+          </div>
+
+          <div id="login-error" class="auth-error hidden"></div>
+
+          <button id="login-submit" type="submit" class="btn-primary w-full auth-submit-btn">
+            <i class="fas fa-arrow-right-to-bracket"></i> Sign In to Dashboard
+          </button>
+        </form>
+
+        <div class="auth-foot">
+          <span><i class="fas fa-clock"></i> Reporting TZ: Asia/Kolkata (IST)</span>
+          <span><i class="fas fa-lock"></i> Encrypted Session</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN SHELL ==================== -->
+  <div id="app-shell" class="app-shell hidden">
+    <div id="mobile-backdrop" class="mobile-backdrop hidden"></div>
+
+    <!-- Collapsible Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Dashboard Modules">
+      <div class="sidebar-top">
+        <div class="brand-lockup">
+          <img src="/assets/brand/xploitx_logo.png" alt="XPLOITX" class="sb-logo-img">
+          <div class="brand-text">
+            <span class="brand-title">XPLOITX</span>
+            <span class="brand-tag">DASHBOARD</span>
+          </div>
+        </div>
+        <button id="sidebar-collapse-btn" type="button" class="icon-btn hide-mobile" title="Collapse sidebar" aria-label="Toggle sidebar">
+          <i class="fas fa-angles-left"></i>
+        </button>
+        <button id="mobile-close-btn" type="button" class="icon-btn show-mobile" aria-label="Close navigation">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <nav id="sidebar-nav" class="sidebar-nav"></nav>
+
+      <div class="sidebar-footer">
+        <div class="tz-pill"><span class="pulse-dot"></span> <span class="brand-text">IST (Asia/Kolkata)</span></div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobile-menu-btn" type="button" class="icon-btn show-mobile" aria-label="Open navigation">
+            <i class="fas fa-bars"></i>
+          </button>
+          <div>
+            <div class="topbar-eyebrow">XPLOITX DASHBOARD</div>
+            <h2 id="module-title" class="topbar-title">Overview</h2>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input id="global-search-input" type="search" placeholder="Search teams, sponsors, tasks..." aria-label="Global search">
+            <div id="global-search-results" class="search-dropdown hidden"></div>
+          </div>
+
+          <select id="global-date-preset" class="select-ctrl" aria-label="Date range">
+            <option value="today">Today</option>
+            <option value="yesterday">Yesterday</option>
+            <option value="last7">Last 7 Days</option>
+            <option value="last30" selected>Last 30 Days</option>
+            <option value="this_month">This Month</option>
+            <option value="prev_month">Previous Month</option>
+            <option value="custom">Custom Range</option>
+          </select>
+
+          <div id="custom-date-wrap" class="custom-dates hidden">
+            <input id="custom-start" type="date" aria-label="Start date">
+            <input id="custom-end" type="date" aria-label="End date">
+            <button id="custom-apply-btn" type="button" class="btn-ghost sm">Apply</button>
+          </div>
+
+          <div class="profile-chip">
+            <div class="avatar"><i class="fas fa-user-shield"></i></div>
+            <div class="profile-meta hide-sm">
+              <span id="user-name" class="profile-name">Operator</span>
+              <span id="user-role" class="profile-role">admin</span>
+            </div>
+            <button id="logout-btn" type="button" class="icon-btn danger" title="Sign out" aria-label="Sign out">
+              <i class="fas fa-right-from-bracket"></i>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main id="main-content" class="main-content">
+        <div class="skeleton-grid">
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== DYNAMIC MODAL ==================== -->
+  <div id="ops-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 id="ops-modal-title">Modal</h3>
+        <button id="ops-modal-close" type="button" class="icon-btn" aria-label="Close modal"><i class="fas fa-times"></i></button>
+      </div>
+      <div id="ops-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/dashboard/js/api.js"></script>
+  <script src="/dashboard/js/charts.js"></script>
+  <script src="/dashboard/js/modules-core.js"></script>
+  <script src="/dashboard/js/modules-ops.js"></script>
+  <script src="/dashboard/js/app.js"></script>
+</body>
+</html>
