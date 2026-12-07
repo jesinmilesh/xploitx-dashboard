@@ -261,8 +261,8 @@ async function getRegistrationAnalytics(query = {}) {
         );
     }
 
-    const sortBy = query.sortBy || 'created_at';
-    const sortDir = query.sortDir === 'asc' ? 1 : -1;
+    const sortBy = query.sortBy || 'registration_id';
+    const sortDir = query.sortDir === 'desc' ? -1 : 1;
     allRecords.sort((a, b) => {
         const va = a[sortBy] ?? '';
         const vb = b[sortBy] ?? '';
