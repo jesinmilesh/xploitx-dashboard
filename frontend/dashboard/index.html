@@ -15,98 +15,58 @@
 <body>
   <!-- ==================== AUTHENTICATION GATE ==================== -->
   <div id="auth-gate" class="auth-gate">
-    <div class="auth-shell">
-      <!-- Left Brand Showcase -->
-      <div class="auth-hero">
-        <div class="auth-logos">
-          <div class="logo-pill" title="Prathyusha Engineering College">
-            <img src="/assets/brand/PEC Logo.png" alt="College Logo">
-          </div>
-          <span class="logo-divider" aria-hidden="true"></span>
-          <div class="logo-pill dark" title="XPLOITX">
-            <img src="/assets/brand/xploitx_logo.png" alt="XPLOITX Logo">
-          </div>
+    <div class="auth-card auth-card-solo">
+      <div class="auth-logos centered">
+        <div class="logo-pill" title="Prathyusha Engineering College">
+          <img src="/assets/brand/PEC Logo.png" alt="College Logo">
         </div>
-
-        <div class="auth-hero-copy">
-          <span class="hero-badge"><span class="pulse-dot"></span> LIVE OPERATIONS COMMAND</span>
-          <h1>XPLOITX DASHBOARD</h1>
-          <p>Unified operational intelligence for registrations, sponsorship pipeline, organizing team tasks, financials, and readiness tracking.</p>
-        </div>
-
-        <div class="auth-highlights">
-          <div class="highlight-item">
-            <i class="fas fa-chart-line"></i>
-            <div>
-              <strong>Real-Time Telemetry</strong>
-              <span>Live MongoDB registration &amp; team analytics</span>
-            </div>
-          </div>
-          <div class="highlight-item">
-            <i class="fas fa-handshake"></i>
-            <div>
-              <strong>Sponsorship CRM</strong>
-              <span>Outreach tracking, follow-ups &amp; financials</span>
-            </div>
-          </div>
-          <div class="highlight-item">
-            <i class="fas fa-shield-halved"></i>
-            <div>
-              <strong>Role-Based Security</strong>
-              <span>MFA-protected access &amp; full audit trail</span>
-            </div>
-          </div>
+        <span class="logo-divider" aria-hidden="true"></span>
+        <div class="logo-pill dark" title="XPLOITX">
+          <img src="/assets/brand/xploitx_logo.png" alt="XPLOITX Logo">
         </div>
       </div>
 
-      <!-- Right Sign-In Form -->
-      <div class="auth-card">
-        <div class="auth-card-head">
-          <h2>Operator Sign In</h2>
-          <p>Enter your authorized credentials to access XPLOITX DASHBOARD.</p>
-        </div>
-
-        <form id="login-form" class="auth-form">
-          <div class="field">
-            <label for="login-username">Operator Username</label>
-            <div class="input-icon-wrap">
-              <i class="fas fa-user-shield input-icon"></i>
-              <input id="login-username" name="username" type="text" required autocomplete="username" placeholder="e.g. Director">
-            </div>
-          </div>
-
-          <div class="field">
-            <label for="login-password">Password</label>
-            <div class="input-icon-wrap">
-              <i class="fas fa-lock input-icon"></i>
-              <input id="login-password" name="password" type="password" required autocomplete="current-password" placeholder="Enter your password">
-              <button id="toggle-pass-btn" type="button" class="input-eye-btn" aria-label="Toggle password visibility">
-                <i class="fas fa-eye"></i>
-              </button>
-            </div>
-          </div>
-
-          <div id="mfa-group" class="field hidden">
-            <label for="login-mfa">Authenticator 6-Digit Code (MFA)</label>
-            <div class="input-icon-wrap">
-              <i class="fas fa-key input-icon"></i>
-              <input id="login-mfa" name="code" type="text" inputmode="numeric" maxlength="6" placeholder="000000">
-            </div>
-            <input id="login-challenge" type="hidden">
-          </div>
-
-          <div id="login-error" class="auth-error hidden"></div>
-
-          <button id="login-submit" type="submit" class="btn-primary w-full auth-submit-btn">
-            <i class="fas fa-arrow-right-to-bracket"></i> Sign In to Dashboard
-          </button>
-        </form>
-
-        <div class="auth-foot">
-          <span><i class="fas fa-clock"></i> Reporting TZ: Asia/Kolkata (IST)</span>
-          <span><i class="fas fa-lock"></i> Encrypted Session</span>
-        </div>
+      <div class="auth-card-head centered">
+        <h1>XPLOITX DASHBOARD</h1>
+        <h2>Operator Sign In</h2>
+        <p>Enter your authorized credentials to access the dashboard.</p>
       </div>
+
+      <form id="login-form" class="auth-form">
+        <div class="field">
+          <label for="login-username">Operator Username</label>
+          <div class="input-icon-wrap">
+            <i class="fas fa-user-shield input-icon"></i>
+            <input id="login-username" name="username" type="text" required autocomplete="username" placeholder="e.g. Director">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="login-password">Password</label>
+          <div class="input-icon-wrap">
+            <i class="fas fa-lock input-icon"></i>
+            <input id="login-password" name="password" type="password" required autocomplete="current-password" placeholder="Enter your password">
+            <button id="toggle-pass-btn" type="button" class="input-eye-btn" aria-label="Toggle password visibility">
+              <i class="fas fa-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="mfa-group" class="field hidden">
+          <label for="login-mfa">Authenticator 6-Digit Code (MFA)</label>
+          <div class="input-icon-wrap">
+            <i class="fas fa-key input-icon"></i>
+            <input id="login-mfa" name="code" type="text" inputmode="numeric" maxlength="6" placeholder="000000">
+          </div>
+          <input id="login-challenge" type="hidden">
+        </div>
+
+        <div id="login-error" class="auth-error hidden"></div>
+
+        <button id="login-submit" type="submit" class="btn-primary w-full auth-submit-btn">
+          <i class="fas fa-arrow-right-to-bracket"></i> Sign In to Dashboard
+        </button>
+      </form>
     </div>
   </div>
 
