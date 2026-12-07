@@ -56,18 +56,18 @@ jobs:
             exit 1
           fi
 
-          # Verify core entrypoints, routes, and templates
+          # Verify core dashboard entrypoints, routes, and config
           required_files=(
             "api/index.js"
             "backend/server.js"
             "backend/src/app.js"
-            "frontend/index.html"
-            "frontend/pages/register.html"
-            "frontend/pages/portal.html"
-            "frontend/pages/register-national.html"
-            "frontend/pages/register-international.html"
-            "frontend/pages/attendance.html"
-            "frontend/pages/a1109a6e893d27842e1a57a5f5c9d9749d424e2e6605714b301221fce68d799d.html"
+            "frontend/dashboard/index.html"
+            "frontend/dashboard/css/dashboard.css"
+            "frontend/dashboard/js/app.js"
+            "frontend/dashboard/js/api.js"
+            "frontend/dashboard/js/charts.js"
+            "frontend/dashboard/js/modules-core.js"
+            "frontend/dashboard/js/modules-ops.js"
             "vercel.json"
             "config/.env.example"
             "backend/.env.example"
@@ -109,11 +109,8 @@ jobs:
             npx playwright-core install chromium --with-deps
           fi
 
-      - name: Run Full-Stack Browser E2E Lifecycle Suite
+      - name: Run Dashboard E2E & 10-Viewport Responsive Suite
         run: npm run test:e2e
-
-      - name: Run 37-Case Functional & 12-Viewport Responsive Matrix
-        run: npm run test:functional
 
       - name: Upload Playwright Failure Artifacts
         if: failure()
