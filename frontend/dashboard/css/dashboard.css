@@ -87,26 +87,26 @@ h1, h2, h3, h4, p { margin: 0; }
 }
 
 .logo-pill {
-  height: 54px;
-  padding: 0.45rem 0.75rem;
-  border-radius: 0.85rem;
-  background: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  height: 76px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
 }
 .logo-pill.dark {
-  background: #0B101B;
-  border-color: rgba(0, 230, 118, 0.45);
+  background: transparent;
+  border: none;
 }
 .logo-pill img {
   height: 100%;
   width: auto;
-  max-width: 130px;
+  max-width: 175px;
   object-fit: contain;
   display: block;
+  filter: drop-shadow(0 2px 6px rgba(15, 23, 42, 0.14));
 }
 .logo-divider {
   width: 1px;
@@ -523,7 +523,8 @@ h1, h2, h3, h4, p { margin: 0; }
   .hide-sm { display: none !important; }
   .auth-gate { padding: 0.85rem; }
   .auth-hero, .auth-card { padding: 1.25rem; }
-  .logo-pill { height: 44px; padding: 0.35rem 0.55rem; }
+  .logo-pill { height: 60px; padding: 0; }
+  .logo-pill img { max-width: 135px; }
   .topbar { padding: 0.65rem 0.85rem; }
   .kpi-grid { grid-template-columns: 1fr; }
   .search-box { display: none; }
