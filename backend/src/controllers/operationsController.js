@@ -456,12 +456,15 @@ async function exportReport(req, res) {
 
         if (format === 'pdf') {
             if (type === 'overview') {
-                const ov = await opsService.getOperationsOverview(req.query, actor);
+                const [ov, fin] = await Promise.all([
+                    opsService.getOperationsOverview(req.query, actor),
+                    opsService.getFinancialOverview(req.query)
+                ]);
                 const k = ov.kpis || {};
                 const reg = k.registration || {};
                 const sp = k.sponsorship || {};
                 const org = k.organizing || {};
-                const fin = k.financials || {};
+                const fk = fin.kpis || {};
                 await logActivity('OPS REPORT EXPORTED', `Exported PDF (${type})`, { actor, actorRole, ip });
                 return streamBrandedPdf(res, {
                     filename: `XPLOITX-2027-overview-report.pdf`,
@@ -472,7 +475,7 @@ async function exportReport(req, res) {
                         { label: 'Total Teams', value: `${reg.totalTeams || 0} (${reg.totalParticipants || 0} mem)` },
                         { label: 'Sponsors Confirmed', value: `${sp.confirmedSponsors || 0} / ${sp.totalSponsorsInDb || 0}` },
                         { label: 'Tasks Completed', value: `${org.completedTotal || 0} / ${org.totalTasks || 0} (${org.completionPct || 0}%)` },
-                        { label: 'Net Balance', value: formatInr(fin.netBalance || 0) }
+                        { label: 'Net Balance', value: formatInr(fk.netRecordedBalance || 0) }
                     ],
                     columns: [
                         { label: 'Operational Area', width: 140 },
@@ -480,18 +483,25 @@ async function exportReport(req, res) {
                         { label: 'Details', width: 190 }
                     ],
                     rows: [
-                        ['Registrations', `${reg.totalTeams || 0} Teams | ${reg.totalParticipants || 0} Participants`, `Verified Revenue: ${formatInr(reg.verifiedRevenueInr || 0)}`],
+                        ['Registrations', `${reg.totalTeams || 0} Teams | ${reg.totalParticipants || 0} Participants`, `Verified: ${formatInr(fk.verifiedRegistrationIncome || 0)} | Expected: ${formatInr(fk.totalExpectedRegistrationIncome || 0)}`],
                         ['Sponsorships', `${sp.confirmedSponsors || 0} Confirmed / ${sp.totalSponsorsInDb || 0} Unique`, `Committed: ${formatInr(sp.committedAmount || 0)} | Received: ${formatInr(sp.receivedAmount || 0)}`],
                         ['Task Execution', `${org.completedTotal || 0} Completed / ${org.totalTasks || 0} Total`, `Completion: ${org.completionPct || 0}% | Overdue: ${org.overdueTasks || 0}`],
-                        ['Financials', `Expenses: ${formatInr(fin.totalExpenses || 0)}`, `Net Balance: ${formatInr(fin.netBalance || 0)}`]
+                        ['Financials', `Expenses: ${formatInr(fk.totalRecordedExpenses || 0)}`, `Net Balance: ${formatInr(fk.netRecordedBalance || 0)}`]
                     ]
                 });
             }
 
             if (type === 'registrations') {
-                const data = await opsService.getRegistrationAnalytics({ ...req.query, limit: 10000, page: 1 });
+                const [data, fin] = await Promise.all([
+                    opsService.getRegistrationAnalytics({ ...req.query, limit: 10000, page: 1 }),
+                    opsService.getFinancialOverview(req.query)
+                ]);
                 const rows = transformDatasetForRole(data.table.rows || [], actorRole);
                 const s = data.summary || {};
+                const tot = s.total || {};
+                const nat = s.national || {};
+                const intl = s.international || {};
+                const fk = fin.kpis || {};
                 await logActivity('OPS REPORT EXPORTED', `Exported PDF (${type})`, { actor, actorRole, ip });
                 return streamBrandedPdf(res, {
                     filename: `XPLOITX-2027-registrations-report.pdf`,
@@ -500,10 +510,10 @@ async function exportReport(req, res) {
                     actor,
                     actorRole,
                     kpis: [
-                        { label: 'Total Teams', value: s.totalTeams || 0 },
-                        { label: 'Total Participants', value: s.totalParticipants || 0 },
-                        { label: 'National / Intl', value: `${s.nationalTeams || 0} / ${s.internationalCount || 0}` },
-                        { label: 'Verified Revenue', value: formatInr(s.verifiedRevenueInr || 0) }
+                        { label: 'Total Teams', value: tot.teams || 0 },
+                        { label: 'Total Participants', value: tot.participants || 0 },
+                        { label: 'National / Intl', value: `${nat.totalTeams || 0} / ${intl.totalRegistrations || 0}` },
+                        { label: 'Expected / Verified', value: `${formatInr(fk.totalExpectedRegistrationIncome || 0)} / ${formatInr(fk.verifiedRegistrationIncome || 0)}` }
                     ],
                     columns: [
                         { label: 'ID', width: 78 },
@@ -535,7 +545,7 @@ async function exportReport(req, res) {
                     opsService.listSponsors({ ...req.query, limit: 10000, page: 1 })
                 ]);
                 const rows = transformDatasetForRole(list.rows || [], actorRole);
-                const s = analytics.summary || {};
+                const s = analytics.kpis || {};
                 await logActivity('OPS REPORT EXPORTED', `Exported PDF (${type})`, { actor, actorRole, ip });
                 return streamBrandedPdf(res, {
                     filename: `XPLOITX-2027-sponsors-report.pdf`,
@@ -543,7 +553,7 @@ async function exportReport(req, res) {
                     actor,
                     actorRole,
                     kpis: [
-                        { label: 'Unique Sponsors', value: s.totalSponsors || 0 },
+                        { label: 'Unique Sponsors', value: s.totalSponsorsInDb || 0 },
                         { label: 'Confirmed', value: s.confirmedSponsors || 0 },
                         { label: 'Committed', value: formatInr(s.committedAmount || 0) },
                         { label: 'Received', value: formatInr(s.receivedAmount || 0) }
@@ -575,7 +585,7 @@ async function exportReport(req, res) {
                     opsService.getTaskAndOrganizerAnalytics(req.query),
                     opsService.listTasks({ ...req.query, limit: 10000, page: 1 })
                 ]);
-                const s = analytics.summary || {};
+                const s = analytics.kpis || {};
                 await logActivity('OPS REPORT EXPORTED', `Exported PDF (${type})`, { actor, actorRole, ip });
                 return streamBrandedPdf(res, {
                     filename: `XPLOITX-2027-${type}-report.pdf`,
@@ -584,8 +594,8 @@ async function exportReport(req, res) {
                     actorRole,
                     kpis: [
                         { label: 'Total Tasks', value: s.totalTasks || 0 },
-                        { label: 'Completed', value: `${s.completed || 0} (${s.completionPct || 0}%)` },
-                        { label: 'Overdue', value: s.overdue || 0 },
+                        { label: 'Completed', value: `${s.completedTotal || 0} (${s.completionPct || 0}%)` },
+                        { label: 'Overdue', value: s.overdueTasks || 0 },
                         { label: 'Active Organizers', value: s.activeOrganizers || 0 }
                     ],
                     columns: [
@@ -651,7 +661,7 @@ async function exportReport(req, res) {
 
             if (type === 'financials') {
                 const fin = await opsService.getFinancialOverview(req.query);
-                const s = fin.summary || {};
+                const s = fin.kpis || {};
                 await logActivity('OPS REPORT EXPORTED', `Exported PDF (${type})`, { actor, actorRole, ip });
                 return streamBrandedPdf(res, {
                     filename: `XPLOITX-2027-financials-report.pdf`,
@@ -659,10 +669,10 @@ async function exportReport(req, res) {
                     actor,
                     actorRole,
                     kpis: [
-                        { label: 'Registration Rev', value: formatInr(s.registrationRevenue || 0) },
-                        { label: 'Sponsor Received', value: formatInr(s.sponsorshipReceived || 0) },
-                        { label: 'Total Expenses', value: formatInr(s.totalExpenses || 0) },
-                        { label: 'Net Balance', value: formatInr(s.netBalance || 0) }
+                        { label: 'Registration Rev', value: formatInr(s.verifiedRegistrationIncome || 0) },
+                        { label: 'Sponsor Received', value: formatInr(s.totalReceivedSponsorship || 0) },
+                        { label: 'Total Expenses', value: formatInr(s.totalRecordedExpenses || 0) },
+                        { label: 'Net Balance', value: formatInr(s.netRecordedBalance || 0) }
                     ],
                     columns: [
                         { label: 'Expense ID', width: 62 },
