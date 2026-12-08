@@ -37,8 +37,8 @@ async function adminLogin(req, res) {
     if (!result.success) return res.status(result.statusCode || 401).json({ error: result.error });
 
     const csrfToken = generateCsrfToken();
-    res.cookie(COOKIE_NAMES.ADMIN, result.token, getCookieOptions(2 * 60 * 60 * 1000));
-    res.cookie('XPLOITX_CSRF', csrfToken, getCsrfCookieOptions(2 * 60 * 60 * 1000));
+    res.clearCookie(COOKIE_NAMES.ADMIN, { path: '/' });
+    res.clearCookie('XPLOITX_CSRF', { path: '/' });
     res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate, max-age=0');
     return res.json({
         success: true,
@@ -63,8 +63,8 @@ async function adminVerifyMfa(req, res) {
     if (!result.success) return res.status(result.statusCode || 401).json({ error: result.error });
 
     const csrfToken = generateCsrfToken();
-    res.cookie(COOKIE_NAMES.ADMIN, result.token, getCookieOptions(2 * 60 * 60 * 1000));
-    res.cookie('XPLOITX_CSRF', csrfToken, getCsrfCookieOptions(2 * 60 * 60 * 1000));
+    res.clearCookie(COOKIE_NAMES.ADMIN, { path: '/' });
+    res.clearCookie('XPLOITX_CSRF', { path: '/' });
     res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate, max-age=0');
     return res.json({
         success: true,
@@ -119,7 +119,8 @@ async function adminLogout(req, res) {
 
 function verifyAdminSession(req, res) {
     const csrfToken = generateCsrfToken();
-    res.cookie('XPLOITX_CSRF', csrfToken, getCsrfCookieOptions(2 * 60 * 60 * 1000));
+    res.clearCookie(COOKIE_NAMES.ADMIN, { path: '/' });
+    res.clearCookie('XPLOITX_CSRF', { path: '/' });
     return res.json({
         authenticated: true,
         csrfToken,

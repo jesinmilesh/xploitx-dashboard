@@ -18,6 +18,12 @@ window.OpsApp = window.OpsApp || {};
 
     const app = window.OpsApp;
 
+    function getInitials(name) {
+        const parts = String(name || 'OP').trim().split(/[\s._-]+/).filter(Boolean);
+        if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+        return (parts[0] || 'OP').slice(0, 2).toUpperCase();
+    }
+
     app.showAuthGate = function () {
         document.getElementById('auth-gate').classList.remove('hidden');
         document.getElementById('app-shell').classList.add('hidden');
@@ -26,8 +32,20 @@ window.OpsApp = window.OpsApp || {};
     app.showShell = function () {
         document.getElementById('auth-gate').classList.add('hidden');
         document.getElementById('app-shell').classList.remove('hidden');
-        document.getElementById('user-name').textContent = app.state.user || 'Operator';
-        document.getElementById('user-role').textContent = app.state.role || 'admin';
+        const userName = app.state.user || 'Operator';
+        document.getElementById('user-name').textContent = userName;
+        const avatarEl = document.getElementById('user-avatar');
+        if (avatarEl) avatarEl.textContent = getInitials(userName);
+        const roleEl = document.getElementById('user-role');
+        if (roleEl) {
+            if (app.state.role === 'super_admin') {
+                roleEl.textContent = 'Admin';
+                roleEl.classList.remove('hidden');
+            } else {
+                roleEl.textContent = '';
+                roleEl.classList.add('hidden');
+            }
+        }
         renderSidebar();
         app.reload();
     };
@@ -192,93 +210,66 @@ window.OpsApp = window.OpsApp || {};
                 app.state.role = data.role;
                 app.state.permissions = data.permissions || [];
                 app.showShell();
+                if (typeof app.startSessionTimers === 'function') app.startSessionTimers();
             } catch (err) {
                 errEl.textContent = err.message;
                 errEl.classList.remove('hidden');
             }
         });
 
-        document.getElementById('logout-btn').addEventListener('click', async () => {
-            try { await fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin', headers: app.authHeaders() }); } catch {}
-            app.state.token = null;
-            app.state.csrfToken = null;
-            app.showAuthGate();
-        });
-
-        const secBtn = document.getElementById('security-status-btn');
-        if (secBtn) {
-            secBtn.addEventListener('click', async () => {
-                try {
-                    const res = await fetch('/api/admin/security/status', { credentials: 'same-origin', headers: app.authHeaders() });
-                    const data = await res.json();
-                    if (!res.ok || !data.success) throw new Error(data.error || 'Unable to load security status');
-                    const alg = data.dataTransformationAlgorithm || {};
-                    const ctrl = data.controls || {};
-                    const chain = alg.auditHashChain || {};
-                    app.openModal('Security & Data Transformation Status', `
-                        <div style="display:grid;gap:0.75rem;font-size:0.85rem;">
-                          <div style="padding:0.75rem;border:1px solid rgba(16,185,129,0.35);border-radius:8px;background:rgba(16,185,129,0.08);">
-                            <strong style="color:#10b981;"><i class="fas fa-shield-check"></i> Active Security Stack</strong>
-                            <ul style="margin:0.5rem 0 0 1.1rem;line-height:1.55;">
-                              <li><strong>Session Auth:</strong> ${app.esc(ctrl.jwtSessionSigning || '')}</li>
-                              <li><strong>CSRF Guard:</strong> ${app.esc(ctrl.csrfProtection || '')}</li>
-                              <li><strong>Rate Limiting:</strong> ${app.esc(ctrl.rateLimiting || '')}</li>
-                              <li><strong>Input Sanitization:</strong> ${app.esc(ctrl.noSqlAndXssSanitization || '')}</li>
-                              <li><strong>HTTP Headers:</strong> ${app.esc(ctrl.securityHeaders || '')}</li>
-                            </ul>
-                          </div>
-                          <div style="padding:0.75rem;border:1px solid rgba(56,189,248,0.35);border-radius:8px;background:rgba(56,189,248,0.08);">
-                            <strong style="color:#38bdf8;"><i class="fas fa-lock"></i> Data Transformation Algorithm</strong>
-                            <ul style="margin:0.5rem 0 0 1.1rem;line-height:1.55;">
-                              <li><strong>At-Rest Encryption:</strong> ${app.esc(alg.atRestEncryption || '')}</li>
-                              <li><strong>Blind Indexing:</strong> ${app.esc(alg.blindIndexing || '')}</li>
-                              <li><strong>RBAC PII Masking:</strong> ${app.esc(alg.roleBasedPiiMasking || '')}</li>
-                              <li><strong>CSV Guard:</strong> ${app.esc(alg.csvInjectionGuard || '')}</li>
-                              <li><strong>Payload Integrity:</strong> ${app.esc(alg.payloadIntegrity || '')}</li>
-                              <li><strong>Audit Hash Chain:</strong> ${chain.valid ? 'Verified' : 'Tamper Detected'} (${app.fmtNum(chain.checked || 0)} entries)</li>
-                            </ul>
-                          </div>
-                          ${app.state.lastPayloadDigest ? `<div style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:#94a3b8;word-break:break-all;">Last Response SHA-256: ${app.esc(app.state.lastPayloadDigest)}</div>` : ''}
-                        </div>
-                    `);
-                } catch (err) {
-                    app.openModal('Security Status', `<div class="auth-error">${app.esc(err.message)}</div>`);
-                }
+        // Live clock (HH:MM:SS) to the left of profile chip
+        function updateLiveClock() {
+            const el = document.getElementById('live-clock');
+            if (!el) return;
+            el.textContent = new Date().toLocaleTimeString('en-IN', {
+                timeZone: 'Asia/Kolkata',
+                hour12: false,
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
             });
         }
+        updateLiveClock();
+        setInterval(updateLiveClock, 1000);
 
-        // 15-minute idle session auto-lock
+        // 10-minute session auto-logout (in-memory only, zero cookie/storage persistence)
+        const SESSION_TIMEOUT_MS = 10 * 60 * 1000;
         let idleTimer = null;
-        const IDLE_LOCK_MS = 15 * 60 * 1000;
+        let maxSessionTimer = null;
+
+        async function clearSessionAndLock() {
+            clearTimeout(idleTimer);
+            clearTimeout(maxSessionTimer);
+            if (app.state.token) {
+                try { await fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin', headers: app.authHeaders() }); } catch {}
+            }
+            app.state.token = null;
+            app.state.csrfToken = null;
+            app.state.user = null;
+            app.state.role = null;
+            app.state.permissions = [];
+            try { localStorage.clear(); sessionStorage.clear(); } catch {}
+            app.showAuthGate();
+        }
+
         const resetIdleTimer = () => {
             clearTimeout(idleTimer);
             if (!app.state.user) return;
-            idleTimer = setTimeout(async () => {
-                try { await fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin', headers: app.authHeaders() }); } catch {}
-                app.state.token = null;
-                app.state.csrfToken = null;
-                app.state.user = null;
-                app.showAuthGate();
-            }, IDLE_LOCK_MS);
+            idleTimer = setTimeout(clearSessionAndLock, SESSION_TIMEOUT_MS);
         };
+
+        app.startSessionTimers = () => {
+            clearTimeout(maxSessionTimer);
+            maxSessionTimer = setTimeout(clearSessionAndLock, SESSION_TIMEOUT_MS);
+            resetIdleTimer();
+        };
+
         ['mousemove', 'keydown', 'click', 'scroll'].forEach((evt) => document.addEventListener(evt, resetIdleTimer, { passive: true }));
 
-        // Check existing session cookie
-        try {
-            const res = await fetch('/api/admin/verify-session', { credentials: 'same-origin' });
-            if (res.ok) {
-                const data = await res.json();
-                if (data.authenticated) {
-                    app.state.csrfToken = data.csrfToken || null;
-                    app.state.user = data.user;
-                    app.state.role = data.role;
-                    app.state.permissions = data.permissions || [];
-                    app.showShell();
-                    resetIdleTimer();
-                    return;
-                }
-            }
-        } catch { /* ignore */ }
+        document.getElementById('logout-btn').addEventListener('click', clearSessionAndLock);
+
+        // Never persist session in cookies or browser storage on page load
+        try { localStorage.clear(); sessionStorage.clear(); } catch {}
         app.showAuthGate();
     });
 })();

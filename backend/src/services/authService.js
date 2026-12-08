@@ -109,7 +109,7 @@ async function authenticateOperator({ username, password, totpCode = '', ip = ''
                 role: normalizedRole,
                 scope: 'admin',
                 mfaVerified: true
-            }, process.env.ADMIN_SESSION_TTL || '2h');
+            }, process.env.ADMIN_SESSION_TTL || '10m');
             await logActivity('ADMIN LOGIN', `Operative "${op.username}" (${normalizedRole}) authenticated with MFA`, { actor: op.username, actorRole: normalizedRole, ip });
             return { success: true, token, user: op.username, role: normalizedRole };
         }
@@ -161,7 +161,7 @@ async function authenticateOperator({ username, password, totpCode = '', ip = ''
     const scope = normalizedRole === 'attendance_manager' || requiredScope === 'attendance' ? 'attendance' : 'admin';
     const ttl = scope === 'attendance'
         ? (process.env.ATTENDANCE_SESSION_TTL || '2h')
-        : (process.env.ADMIN_SESSION_TTL || '2h');
+        : (process.env.ADMIN_SESSION_TTL || '10m');
 
     const token = signSessionToken({
         username: op.username,
@@ -224,7 +224,7 @@ async function verifyAdminMfaChallenge({ challengeToken, code, ip = '' }) {
         role: normalizedRole,
         scope: 'admin',
         mfaVerified: true
-    }, process.env.ADMIN_SESSION_TTL || '2h');
+    }, process.env.ADMIN_SESSION_TTL || '10m');
 
     await logActivity('ADMIN LOGIN', `Operative "${op.username}" completed MFA verification`, {
         actor: op.username,

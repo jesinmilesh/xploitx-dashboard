@@ -137,14 +137,13 @@
             <button id="custom-apply-btn" type="button" class="btn-ghost sm">Apply</button>
           </div>
 
+          <span id="live-clock" class="live-clock" title="Current Time (IST)">--:--:--</span>
+
           <div class="profile-chip">
-            <button id="security-status-btn" type="button" class="icon-btn" title="Security &amp; Data Transformation Status" aria-label="Security status">
-              <i class="fas fa-shield-halved" style="color:#10b981;"></i>
-            </button>
-            <div class="avatar"><i class="fas fa-user-shield"></i></div>
+            <div id="user-avatar" class="avatar">--</div>
             <div class="profile-meta hide-sm">
               <span id="user-name" class="profile-name">Operator</span>
-              <span id="user-role" class="profile-role">admin</span>
+              <span id="user-role" class="profile-role hidden"></span>
             </div>
             <button id="logout-btn" type="button" class="icon-btn danger" title="Sign out" aria-label="Sign out">
               <i class="fas fa-right-from-bracket"></i>
