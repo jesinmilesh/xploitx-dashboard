@@ -1,10 +1,9 @@
 'use strict';
 
-const PDFDocument = require('pdfkit');
-const { ROLES, REPORTING_TIMEZONE } = require('../../../shared/constants');
+const { ROLES } = require('../../../shared/constants');
 const { isDbMongo, getSqliteDb } = require('../config/database');
 const { logActivity } = require('../utils/logger');
-const { getKolkataTimestamp } = require('../utils/time');
+const { streamBrandedPdf, formatInr } = require('../utils/pdfReportBuilder');
 const { extractClientIp } = require('../middleware/rateLimiters');
 const { transformRecordForRole, transformDatasetForRole, signPayloadIntegrity } = require('../security/dataTransform');
 const opsService = require('../services/operationsService');
@@ -456,26 +455,238 @@ async function exportReport(req, res) {
         const { actor, actorRole, ip } = actorInfo(req);
 
         if (format === 'pdf') {
-            await logActivity('OPS REPORT EXPORTED', `Exported PDF (${type})`, { actor, actorRole, ip });
-            res.setHeader('Content-Type', 'application/pdf');
-            res.setHeader('Content-Disposition', `attachment; filename="XPLOITX-2027-${type}-report.pdf"`);
-            const doc = new PDFDocument({ margin: 45, size: 'A4' });
-            doc.pipe(res);
-            doc.fontSize(18).fillColor('#0f172a').text(`XPLOITX 2027 — ${type.toUpperCase()} Intelligence Report`);
-            doc.fontSize(10).fillColor('#475569').text(`Generated: ${getKolkataTimestamp()} (${REPORTING_TIMEZONE}) | Exported by: ${actor}`);
-            doc.moveDown();
+            if (type === 'overview') {
+                const ov = await opsService.getOperationsOverview(req.query, actor);
+                const k = ov.kpis || {};
+                const reg = k.registration || {};
+                const sp = k.sponsorship || {};
+                const org = k.organizing || {};
+                const fin = k.financials || {};
+                await logActivity('OPS REPORT EXPORTED', `Exported PDF (${type})`, { actor, actorRole, ip });
+                return streamBrandedPdf(res, {
+                    filename: `XPLOITX-2027-overview-report.pdf`,
+                    title: 'EXECUTIVE OPERATIONS OVERVIEW',
+                    actor,
+                    actorRole,
+                    kpis: [
+                        { label: 'Total Teams', value: `${reg.totalTeams || 0} (${reg.totalParticipants || 0} mem)` },
+                        { label: 'Sponsors Confirmed', value: `${sp.confirmedSponsors || 0} / ${sp.totalSponsorsInDb || 0}` },
+                        { label: 'Tasks Completed', value: `${org.completedTotal || 0} / ${org.totalTasks || 0} (${org.completionPct || 0}%)` },
+                        { label: 'Net Balance', value: formatInr(fin.netBalance || 0) }
+                    ],
+                    columns: [
+                        { label: 'Operational Area', width: 140 },
+                        { label: 'Key Metric', width: 190 },
+                        { label: 'Details', width: 190 }
+                    ],
+                    rows: [
+                        ['Registrations', `${reg.totalTeams || 0} Teams | ${reg.totalParticipants || 0} Participants`, `Verified Revenue: ${formatInr(reg.verifiedRevenueInr || 0)}`],
+                        ['Sponsorships', `${sp.confirmedSponsors || 0} Confirmed / ${sp.totalSponsorsInDb || 0} Unique`, `Committed: ${formatInr(sp.committedAmount || 0)} | Received: ${formatInr(sp.receivedAmount || 0)}`],
+                        ['Task Execution', `${org.completedTotal || 0} Completed / ${org.totalTasks || 0} Total`, `Completion: ${org.completionPct || 0}% | Overdue: ${org.overdueTasks || 0}`],
+                        ['Financials', `Expenses: ${formatInr(fin.totalExpenses || 0)}`, `Net Balance: ${formatInr(fin.netBalance || 0)}`]
+                    ]
+                });
+            }
 
-            const ov = await opsService.getOperationsOverview(req.query, actor);
-            doc.fontSize(12).fillColor('#0f172a').text('Executive Summary', { underline: true });
-            doc.moveDown(0.4);
-            doc.fontSize(10).fillColor('#334155');
-            doc.text(`• Total Teams: ${ov.kpis.registration.totalTeams} | Total Participants: ${ov.kpis.registration.totalParticipants}`);
-            doc.text(`• Unique Sponsors: ${ov.kpis.sponsorship.totalSponsorsInDb} | Confirmed: ${ov.kpis.sponsorship.confirmedSponsors}`);
-            doc.text(`• Sponsorship Committed: INR ${ov.kpis.sponsorship.committedAmount.toLocaleString('en-IN')} | Received: INR ${ov.kpis.sponsorship.receivedAmount.toLocaleString('en-IN')}`);
-            doc.text(`• Tasks Completed: ${ov.kpis.organizing.completedTotal}/${ov.kpis.organizing.totalTasks} (${ov.kpis.organizing.completionPct}%) | Overdue: ${ov.kpis.organizing.overdueTasks}`);
-            doc.text(`• Overall Event Readiness: ${ov.kpis.preparation.overallReadinessPct}%`);
-            doc.end();
-            return;
+            if (type === 'registrations') {
+                const data = await opsService.getRegistrationAnalytics({ ...req.query, limit: 10000, page: 1 });
+                const rows = transformDatasetForRole(data.table.rows || [], actorRole);
+                const s = data.summary || {};
+                await logActivity('OPS REPORT EXPORTED', `Exported PDF (${type})`, { actor, actorRole, ip });
+                return streamBrandedPdf(res, {
+                    filename: `XPLOITX-2027-registrations-report.pdf`,
+                    title: 'REGISTRATION ANALYTICS REPORT',
+                    subtitle: `${data.range.startKey} to ${data.range.endKey}`,
+                    actor,
+                    actorRole,
+                    kpis: [
+                        { label: 'Total Teams', value: s.totalTeams || 0 },
+                        { label: 'Total Participants', value: s.totalParticipants || 0 },
+                        { label: 'National / Intl', value: `${s.nationalTeams || 0} / ${s.internationalCount || 0}` },
+                        { label: 'Verified Revenue', value: formatInr(s.verifiedRevenueInr || 0) }
+                    ],
+                    columns: [
+                        { label: 'ID', width: 78 },
+                        { label: 'Team / Entity', width: 112 },
+                        { label: 'Leader', width: 92 },
+                        { label: 'Mem', width: 32, align: 'center' },
+                        { label: 'Scope', width: 58 },
+                        { label: 'Date (IST)', width: 65 },
+                        { label: 'Payment', width: 54 },
+                        { label: 'Status', width: 54 }
+                    ],
+                    rows: rows.map((r) => [
+                        r.registration_id,
+                        r.team_name,
+                        r.leader_name,
+                        r.member_count,
+                        r.scope,
+                        r.registration_date,
+                        r.payment_status,
+                        r.verification_status
+                    ]),
+                    emptyMessage: 'No registrations found for the selected date range.'
+                });
+            }
+
+            if (type === 'sponsors') {
+                const [analytics, list] = await Promise.all([
+                    opsService.getSponsorshipAnalytics(req.query),
+                    opsService.listSponsors({ ...req.query, limit: 10000, page: 1 })
+                ]);
+                const rows = transformDatasetForRole(list.rows || [], actorRole);
+                const s = analytics.summary || {};
+                await logActivity('OPS REPORT EXPORTED', `Exported PDF (${type})`, { actor, actorRole, ip });
+                return streamBrandedPdf(res, {
+                    filename: `XPLOITX-2027-sponsors-report.pdf`,
+                    title: 'SPONSORSHIP INTELLIGENCE REPORT',
+                    actor,
+                    actorRole,
+                    kpis: [
+                        { label: 'Unique Sponsors', value: s.totalSponsors || 0 },
+                        { label: 'Confirmed', value: s.confirmedSponsors || 0 },
+                        { label: 'Committed', value: formatInr(s.committedAmount || 0) },
+                        { label: 'Received', value: formatInr(s.receivedAmount || 0) }
+                    ],
+                    columns: [
+                        { label: 'ID', width: 56 },
+                        { label: 'Company', width: 96 },
+                        { label: 'Contact', width: 82 },
+                        { label: 'Email', width: 106 },
+                        { label: 'Status', width: 62 },
+                        { label: 'Committed', width: 62, align: 'right' },
+                        { label: 'Received', width: 62, align: 'right' }
+                    ],
+                    rows: rows.map((sp) => [
+                        sp.sponsor_id,
+                        sp.company_name,
+                        sp.contact_person,
+                        sp.email,
+                        sp.status,
+                        formatInr(sp.committed_amount),
+                        formatInr(sp.received_amount)
+                    ]),
+                    emptyMessage: 'No sponsors recorded yet.'
+                });
+            }
+
+            if (type === 'tasks' || type === 'organizers') {
+                const [analytics, taskData] = await Promise.all([
+                    opsService.getTaskAndOrganizerAnalytics(req.query),
+                    opsService.listTasks({ ...req.query, limit: 10000, page: 1 })
+                ]);
+                const s = analytics.summary || {};
+                await logActivity('OPS REPORT EXPORTED', `Exported PDF (${type})`, { actor, actorRole, ip });
+                return streamBrandedPdf(res, {
+                    filename: `XPLOITX-2027-${type}-report.pdf`,
+                    title: type === 'organizers' ? 'ORGANIZER & TASK EXECUTION REPORT' : 'TASK MANAGEMENT INTELLIGENCE REPORT',
+                    actor,
+                    actorRole,
+                    kpis: [
+                        { label: 'Total Tasks', value: s.totalTasks || 0 },
+                        { label: 'Completed', value: `${s.completed || 0} (${s.completionPct || 0}%)` },
+                        { label: 'Overdue', value: s.overdue || 0 },
+                        { label: 'Active Organizers', value: s.activeOrganizers || 0 }
+                    ],
+                    columns: [
+                        { label: 'Task ID', width: 60 },
+                        { label: 'Title', width: 145 },
+                        { label: 'Domain', width: 82 },
+                        { label: 'Assignee', width: 82 },
+                        { label: 'Priority', width: 48 },
+                        { label: 'Status', width: 58 },
+                        { label: 'Due Date', width: 58 }
+                    ],
+                    rows: (taskData.rows || []).map((t) => [
+                        t.task_id,
+                        t.title,
+                        t.department,
+                        t.assigned_to_name || 'Unassigned',
+                        t.priority,
+                        t.effective_status,
+                        t.due_date || '—'
+                    ]),
+                    emptyMessage: 'No tasks found.'
+                });
+            }
+
+            if (type === 'work-reports') {
+                const data = await opsService.listWorkReports({ ...req.query, limit: 10000, page: 1 });
+                const rows = data.rows || [];
+                const totalHours = rows.reduce((sum, r) => sum + Number(r.time_spent_hours || 0), 0);
+                const approved = rows.filter((r) => String(r.review_status || '').toUpperCase() === 'APPROVED').length;
+                await logActivity('OPS REPORT EXPORTED', `Exported PDF (${type})`, { actor, actorRole, ip });
+                return streamBrandedPdf(res, {
+                    filename: `XPLOITX-2027-work-reports-report.pdf`,
+                    title: 'DAILY WORK REPORTS SUMMARY',
+                    actor,
+                    actorRole,
+                    kpis: [
+                        { label: 'Total Reports', value: rows.length },
+                        { label: 'Approved', value: approved },
+                        { label: 'Pending Review', value: rows.length - approved },
+                        { label: 'Total Hours', value: `${totalHours.toFixed(1)} hrs` }
+                    ],
+                    columns: [
+                        { label: 'Report ID', width: 58 },
+                        { label: 'Date', width: 58 },
+                        { label: 'Organizer', width: 78 },
+                        { label: 'Domain', width: 72 },
+                        { label: 'Completed Work', width: 158 },
+                        { label: 'Hrs', width: 32, align: 'right' },
+                        { label: 'Review', width: 58 }
+                    ],
+                    rows: rows.map((r) => [
+                        r.report_id,
+                        r.report_date,
+                        r.member_name,
+                        r.department,
+                        r.completed_work,
+                        r.time_spent_hours,
+                        r.review_status
+                    ]),
+                    emptyMessage: 'No daily work reports submitted yet.'
+                });
+            }
+
+            if (type === 'financials') {
+                const fin = await opsService.getFinancialOverview(req.query);
+                const s = fin.summary || {};
+                await logActivity('OPS REPORT EXPORTED', `Exported PDF (${type})`, { actor, actorRole, ip });
+                return streamBrandedPdf(res, {
+                    filename: `XPLOITX-2027-financials-report.pdf`,
+                    title: 'FINANCIAL & EXPENSE LEDGER REPORT',
+                    actor,
+                    actorRole,
+                    kpis: [
+                        { label: 'Registration Rev', value: formatInr(s.registrationRevenue || 0) },
+                        { label: 'Sponsor Received', value: formatInr(s.sponsorshipReceived || 0) },
+                        { label: 'Total Expenses', value: formatInr(s.totalExpenses || 0) },
+                        { label: 'Net Balance', value: formatInr(s.netBalance || 0) }
+                    ],
+                    columns: [
+                        { label: 'Expense ID', width: 62 },
+                        { label: 'Date', width: 58 },
+                        { label: 'Category', width: 72 },
+                        { label: 'Description', width: 138 },
+                        { label: 'Domain', width: 70 },
+                        { label: 'Amount', width: 62, align: 'right' },
+                        { label: 'Status', width: 58 }
+                    ],
+                    rows: (fin.expenses || []).map((e) => [
+                        e.expense_id,
+                        e.expense_date,
+                        e.category,
+                        e.description,
+                        e.department,
+                        formatInr(e.amount),
+                        `${e.payment_status} / ${e.approval_status}`
+                    ]),
+                    emptyMessage: 'No expenses recorded yet.'
+                });
+            }
+
+            return res.status(400).json({ error: 'Unsupported PDF report export type.' });
         }
 
         let csv = '';
@@ -497,21 +708,21 @@ async function exportReport(req, res) {
         } else if (type === 'organizers' || type === 'tasks') {
             const data = await opsService.listTasks({ ...req.query, limit: 10000, page: 1 });
             csv = opsService.buildCsvDocument({
-                headers: ['Task ID', 'Title', 'Department', 'Assignee', 'Priority', 'Status', 'Progress %', 'Due Date'],
+                headers: ['Task ID', 'Title', 'Domain', 'Assignee', 'Priority', 'Status', 'Progress %', 'Due Date'],
                 rows: data.rows.map((t) => [t.task_id, t.title, t.department, t.assigned_to_name || 'Unassigned', t.priority, t.effective_status, t.progress, t.due_date || '']),
                 metadata: { exportedBy: actor }
             });
         } else if (type === 'work-reports') {
             const data = await opsService.listWorkReports({ ...req.query, limit: 10000, page: 1 });
             csv = opsService.buildCsvDocument({
-                headers: ['Report ID', 'Date', 'Organizer', 'Department', 'Completed Work', 'Blockers', 'Hours', 'Review Status'],
+                headers: ['Report ID', 'Date', 'Organizer', 'Domain', 'Completed Work', 'Blockers', 'Hours', 'Review Status'],
                 rows: data.rows.map((r) => [r.report_id, r.report_date, r.member_name, r.department, r.completed_work, r.blockers, r.time_spent_hours, r.review_status]),
                 metadata: { exportedBy: actor }
             });
         } else if (type === 'financials') {
             const fin = await opsService.getFinancialOverview(req.query);
             csv = opsService.buildCsvDocument({
-                headers: ['Expense ID', 'Date', 'Category', 'Description', 'Department', 'Amount (INR)', 'Payment Status', 'Approval Status'],
+                headers: ['Expense ID', 'Date', 'Category', 'Description', 'Domain', 'Amount (INR)', 'Payment Status', 'Approval Status'],
                 rows: fin.expenses.map((e) => [e.expense_id, e.expense_date, e.category, e.description, e.department, e.amount, e.payment_status, e.approval_status]),
                 metadata: { exportedBy: actor }
             });
