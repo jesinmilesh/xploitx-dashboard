@@ -23,6 +23,7 @@ async function adminLogin(req, res) {
         password: parsed.data.password,
         totpCode: parsed.data.totpCode,
         ip: extractClientIp(req),
+        userAgent: String(req.headers['user-agent'] || ''),
         requiredScope: 'admin'
     });
 
@@ -58,7 +59,8 @@ async function adminVerifyMfa(req, res) {
     const result = await verifyAdminMfaChallenge({
         challengeToken: parsed.data.challengeToken,
         code: parsed.data.code,
-        ip: extractClientIp(req)
+        ip: extractClientIp(req),
+        userAgent: String(req.headers['user-agent'] || '')
     });
     if (!result.success) return res.status(result.statusCode || 401).json({ error: result.error });
 

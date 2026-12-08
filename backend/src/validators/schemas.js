@@ -194,7 +194,12 @@ const createOperatorSchema = z.object({
         ROLES.TEAM_MEMBER,
         ROLES.ATTENDANCE_MANAGER
     ]),
-    password: z.string().min(10, 'Operator password must be at least 10 characters.').max(128)
+    password: z.string()
+        .min(10, 'Operator password must be at least 10 characters.')
+        .max(128)
+        .refine((v) => /[A-Z]/.test(v) && /[a-z]/.test(v) && /\d/.test(v) && /[^A-Za-z0-9]/.test(v), {
+            message: 'Operator password must include uppercase, lowercase, number, and special character.'
+        })
 });
 
 function validateUtrFormat(utr, isOffline) {

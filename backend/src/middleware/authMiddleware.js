@@ -2,7 +2,7 @@
 
 const { COOKIE_NAMES, ROLES } = require('../../../shared/constants');
 const { getAllowedOrigins, getApiKey } = require('../config/env');
-const { timingSafeEqualStr } = require('../security/crypto');
+const { timingSafeEqualStr, timingSafeEqualHex, sha256Hex } = require('../security/crypto');
 const { signPayloadIntegrity } = require('../security/dataTransform');
 const { hasPermission, hasAnyRole, normalizeRole } = require('../security/rbac');
 const { parseCookies, verifySessionToken, isTokenRevoked } = require('../security/secrets');
@@ -117,6 +117,14 @@ async function verifyAdmin(req, res, next) {
         if (!decoded || !decoded.username || !role || role === ROLES.PARTICIPANT || role === ROLES.ATTENDANCE_MANAGER || decoded.scope !== 'admin') {
             applyNoCacheHeaders(res);
             return res.status(403).json({ error: 'Forbidden: Valid administrative authorization required.' });
+        }
+
+        if (decoded.uaHash) {
+            const currentUa = String(req.headers['user-agent'] || '');
+            if (!currentUa || !timingSafeEqualHex(decoded.uaHash, sha256Hex(currentUa))) {
+                applyNoCacheHeaders(res);
+                return res.status(401).json({ error: 'Session client fingerprint mismatch. Please sign in again.' });
+            }
         }
 
         req.user = { ...decoded, role };

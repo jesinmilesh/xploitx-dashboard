@@ -4,6 +4,7 @@ const bcrypt = require('bcrypt');
 const { isDbMongo, getSqliteDb } = require('../config/database');
 const { AdminUser } = require('../models/mongooseModels');
 const { normalizeRole } = require('../security/rbac');
+const { sha256Hex } = require('../security/crypto');
 const { signSessionToken, verifySessionToken, revokeSessionToken } = require('../security/secrets');
 const { verifyTotpToken } = require('../security/mfa');
 const { sendEmailOtpChallenge, verifyEmailOtp } = require('./otpService');
@@ -67,7 +68,7 @@ async function resetLoginFailures(operator) {
     }
 }
 
-async function authenticateOperator({ username, password, totpCode = '', ip = '', requiredScope = 'admin' }) {
+async function authenticateOperator({ username, password, totpCode = '', ip = '', userAgent = '', requiredScope = 'admin' }) {
     const op = await findAdminOperator(username);
     if (!op || !op.is_active) {
         await bcrypt.compare(password, DUMMY_BCRYPT_HASH);
@@ -108,7 +109,8 @@ async function authenticateOperator({ username, password, totpCode = '', ip = ''
                 username: op.username,
                 role: normalizedRole,
                 scope: 'admin',
-                mfaVerified: true
+                mfaVerified: true,
+                ...(userAgent ? { uaHash: sha256Hex(userAgent) } : {})
             }, process.env.ADMIN_SESSION_TTL || '10m');
             await logActivity('ADMIN LOGIN', `Operative "${op.username}" (${normalizedRole}) authenticated with MFA`, { actor: op.username, actorRole: normalizedRole, ip });
             return { success: true, token, user: op.username, role: normalizedRole };
@@ -167,7 +169,8 @@ async function authenticateOperator({ username, password, totpCode = '', ip = ''
         username: op.username,
         role: normalizedRole,
         scope,
-        mfaVerified: false
+        mfaVerified: false,
+        ...(userAgent ? { uaHash: sha256Hex(userAgent) } : {})
     }, ttl);
 
     await logActivity(`${scope.toUpperCase()} LOGIN`, `Operative "${op.username}" (${normalizedRole}) authenticated`, {
@@ -185,7 +188,7 @@ async function authenticateOperator({ username, password, totpCode = '', ip = ''
     };
 }
 
-async function verifyAdminMfaChallenge({ challengeToken, code, ip = '' }) {
+async function verifyAdminMfaChallenge({ challengeToken, code, ip = '', userAgent = '' }) {
     let decoded;
     try {
         decoded = verifySessionToken(challengeToken);
@@ -223,7 +226,8 @@ async function verifyAdminMfaChallenge({ challengeToken, code, ip = '' }) {
         username: op.username,
         role: normalizedRole,
         scope: 'admin',
-        mfaVerified: true
+        mfaVerified: true,
+        ...(userAgent ? { uaHash: sha256Hex(userAgent) } : {})
     }, process.env.ADMIN_SESSION_TTL || '10m');
 
     await logActivity('ADMIN LOGIN', `Operative "${op.username}" completed MFA verification`, {

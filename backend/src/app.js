@@ -33,7 +33,7 @@ function createApp() {
     });
 
     app.use(helmet({
-        contentSecurityPolicy: prod ? {
+        contentSecurityPolicy: {
             directives: {
                 defaultSrc: ["'self'"],
                 scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", 'blob:', 'https://cdnjs.cloudflare.com', 'https://cdn.jsdelivr.net', 'https://unpkg.com'],
@@ -47,11 +47,12 @@ function createApp() {
                 frameAncestors: ["'none'"],
                 objectSrc: ["'none'"],
                 baseUri: ["'self'"],
-                formAction: ["'self'"]
+                formAction: ["'self'"],
+                ...(prod ? {} : { upgradeInsecureRequests: null })
             }
-        } : false,
+        },
         crossOriginEmbedderPolicy: false,
-        crossOriginResourcePolicy: false,
+        crossOriginResourcePolicy: { policy: 'same-origin' },
         frameguard: { action: 'deny' },
         hsts: prod ? { maxAge: 63072000, includeSubDomains: true, preload: true } : false,
         referrerPolicy: { policy: 'strict-origin-when-cross-origin' },

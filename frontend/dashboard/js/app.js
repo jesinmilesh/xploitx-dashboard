@@ -18,6 +18,11 @@ window.OpsApp = window.OpsApp || {};
 
     const app = window.OpsApp;
 
+    // Clickjacking defense: prevent rendering inside unauthorized frames
+    if (window.top !== window.self) {
+        try { window.top.location = window.self.location; } catch {}
+    }
+
     function getInitials(name) {
         const parts = String(name || 'OP').trim().split(/[\s._-]+/).filter(Boolean);
         if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
@@ -209,6 +214,10 @@ window.OpsApp = window.OpsApp || {};
                 app.state.user = data.user;
                 app.state.role = data.role;
                 app.state.permissions = data.permissions || [];
+                document.getElementById('login-password').value = '';
+                document.getElementById('login-mfa').value = '';
+                document.getElementById('login-challenge').value = '';
+                document.getElementById('mfa-group').classList.add('hidden');
                 app.showShell();
                 if (typeof app.startSessionTimers === 'function') app.startSessionTimers();
             } catch (err) {
@@ -248,6 +257,12 @@ window.OpsApp = window.OpsApp || {};
             app.state.user = null;
             app.state.role = null;
             app.state.permissions = [];
+            const pwdEl = document.getElementById('login-password');
+            const mfaEl = document.getElementById('login-mfa');
+            const chEl = document.getElementById('login-challenge');
+            if (pwdEl) pwdEl.value = '';
+            if (mfaEl) mfaEl.value = '';
+            if (chEl) chEl.value = '';
             try { localStorage.clear(); sessionStorage.clear(); } catch {}
             app.showAuthGate();
         }
