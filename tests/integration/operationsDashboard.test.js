@@ -238,8 +238,8 @@ describe('Operations & Intelligence Dashboard Integration & RBAC Suite', () => {
 
         const fin = await (await fetch(`${baseUrl}/api/operations/financials`, { headers: { 'Authorization': `Bearer ${superAdminToken}` } })).json();
         assert.equal(fin.kpis.totalRecordedExpenses, 5000);
-        assert.equal(fin.kpis.verifiedRegistrationIncome, 300);
-        assert.equal(fin.kpis.netRecordedBalance, 20300);
+        assert.equal(fin.kpis.verifiedRegistrationIncome, 500);
+        assert.equal(fin.kpis.netRecordedBalance, 20500);
 
         const ov = await (await fetch(`${baseUrl}/api/operations/overview`, { headers: { 'Authorization': `Bearer ${superAdminToken}` } })).json();
         assert.equal(ov.kpis.registration.totalTeams, 1);

@@ -65,7 +65,7 @@ window.OpsApp.modules = window.OpsApp.modules || {};
                     { label: 'Received', value: data.charts.sponsorshipFinancials.receivedAmount },
                     { label: 'Outstanding', value: data.charts.sponsorshipFinancials.pendingAmount }
                 ], { color: '#f59e0b' })}</div>
-                <div class="panel"><div class="section-hdr"><h3>Department Task Performance (%)</h3></div>${charts.horizontalBars((data.charts.departmentPerformance || []).slice(0, 8), { labelKey: 'department', valueKey: 'completionRate', maxOverride: 100, color: '#00e676' })}</div>
+                <div class="panel"><div class="section-hdr"><h3>Domain Task Performance (%)</h3></div>${charts.horizontalBars((data.charts.departmentPerformance || []).slice(0, 8), { labelKey: 'department', valueKey: 'completionRate', maxOverride: 100, color: '#00e676' })}</div>
                 <div class="panel"><div class="section-hdr"><h3>Daily Operational Activity (Tasks &amp; Reports)</h3></div>${charts.barChart(data.charts.taskDailyTrend, { valueKey: 'completed', labelKey: 'date', color: '#818cf8' })}</div>
             </div>
         `;

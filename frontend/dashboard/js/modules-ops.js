@@ -53,7 +53,7 @@ window.OpsApp.modules = window.OpsApp.modules || {};
                     </div>
                     <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
                         <select class="select-ctrl" onchange="window.OpsApp.state.taskDept=this.value;window.OpsApp.reload();">
-                            <option value="ALL">All Departments</option>
+                            <option value="ALL">All Domains</option>
                             ${window.OpsApp._depts.map((d) => `<option value="${esc(d.name)}" ${state.taskDept === d.name ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}
                         </select>
                         ${hasPerm('ops:tasks:manage') ? `<button class="btn-primary sm" onclick="window.OpsApp.openTaskModal()"><i class="fas fa-plus"></i> New Task</button>` : ''}
@@ -76,7 +76,7 @@ window.OpsApp.modules = window.OpsApp.modules || {};
                         }).join('')}
                     </div>
                 ` : state.taskView === 'calendar' ? `
-                    <div class="table-wrap"><table class="data-table"><thead><tr><th>Due Date</th><th>Task</th><th>Department</th><th>Assignee</th><th>Status</th></tr></thead><tbody>
+                    <div class="table-wrap"><table class="data-table"><thead><tr><th>Due Date</th><th>Task</th><th>Domain</th><th>Assignee</th><th>Status</th></tr></thead><tbody>
                         ${filtered.slice().sort((a, b) => String(a.due_date || '9999').localeCompare(String(b.due_date || '9999'))).map((t) => `<tr>
                             <td style="font-family:var(--font-mono);">${t.due_date ? esc(String(t.due_date).slice(0, 10)) : 'No deadline'}</td>
                             <td><strong>${esc(t.title)}</strong></td>
@@ -86,7 +86,7 @@ window.OpsApp.modules = window.OpsApp.modules || {};
                         </tr>`).join('')}
                     </tbody></table></div>
                 ` : `
-                    <div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Title</th><th>Department</th><th>Assignee</th><th>Priority</th><th>Status</th><th>Progress</th><th>Action</th></tr></thead><tbody>
+                    <div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Title</th><th>Domain</th><th>Assignee</th><th>Priority</th><th>Status</th><th>Progress</th><th>Action</th></tr></thead><tbody>
                         ${filtered.map((t) => `<tr>
                             <td style="font-family:var(--font-mono);font-weight:700;">${esc(t.task_id)}</td>
                             <td><strong>${esc(t.title)}</strong></td>
@@ -110,7 +110,7 @@ window.OpsApp.modules = window.OpsApp.modules || {};
             <form onsubmit="window.OpsApp.saveTask(event, '${esc(taskId || '')}')" class="auth-form">
                 <div class="field"><label>Title *</label><input name="title" required value="${esc(t.title || '')}"></div>
                 <div class="form-grid">
-                    <div class="field"><label>Department</label><select name="department">${(window.OpsApp._depts || []).map((d) => `<option value="${esc(d.name)}" ${t.department === d.name ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>
+                    <div class="field"><label>Domain</label><select name="department">${(window.OpsApp._depts || []).map((d) => `<option value="${esc(d.name)}" ${t.department === d.name ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>
                     <div class="field"><label>Assign To</label><select name="assigned_to"><option value="">Unassigned</option>${(window.OpsApp._orgs || []).map((m) => `<option value="${esc(m.member_id)}" ${t.assigned_to === m.member_id ? 'selected' : ''}>${esc(m.full_name)}</option>`).join('')}</select></div>
                     <div class="field"><label>Priority</label><select name="priority">${['Critical', 'High', 'Medium', 'Low'].map((p) => `<option value="${p}" ${t.priority === p ? 'selected' : ''}>${p}</option>`).join('')}</select></div>
                     <div class="field"><label>Status</label><select name="status">${statuses.map((st) => `<option value="${st}" ${t.status === st ? 'selected' : ''}>${st}</option>`).join('')}</select></div>
@@ -153,7 +153,7 @@ window.OpsApp.modules = window.OpsApp.modules || {};
                     <h3>Daily Work Submissions</h3>
                     ${hasPerm('ops:reports:write') ? `<button class="btn-primary sm" onclick="window.OpsApp.openWorkReportModal()"><i class="fas fa-plus"></i> Submit Daily Report</button>` : ''}
                 </div>
-                <div class="table-wrap"><table class="data-table"><thead><tr><th>Date</th><th>Organizer</th><th>Department</th><th>Completed Work</th><th>Hours</th><th>Review</th><th>Action</th></tr></thead><tbody>
+                <div class="table-wrap"><table class="data-table"><thead><tr><th>Date</th><th>Organizer</th><th>Domain</th><th>Completed Work</th><th>Hours</th><th>Review</th><th>Action</th></tr></thead><tbody>
                     ${reports.rows.map((r) => `<tr>
                         <td style="font-family:var(--font-mono);">${esc(r.report_date)}</td>
                         <td><strong>${esc(r.member_name)}</strong></td>
@@ -266,7 +266,7 @@ window.OpsApp.modules = window.OpsApp.modules || {};
         const rf = data.registrationFinancials || { teams: [] };
         root.innerHTML = `
             <div class="kpi-grid">
-                <div class="kpi-card"><div class="kpi-top">Verified Registration Income</div><div class="kpi-val">${fmtInr(k.verifiedRegistrationIncome)}</div><div class="kpi-sub">${rf.verifiedTeamsCount || 0} teams • ${rf.totalPayingParticipants || 0} members (₹150/member)</div></div>
+                <div class="kpi-card"><div class="kpi-top">Verified Registration Income</div><div class="kpi-val">${fmtInr(k.verifiedRegistrationIncome)}</div><div class="kpi-sub">${rf.verifiedTeamsCount || 0} teams • ${rf.totalPayingParticipants || 0} members (₹250/member)</div></div>
                 <div class="kpi-card"><div class="kpi-top">Pending Registration Income</div><div class="kpi-val">${fmtInr(k.pendingRegistrationIncome)}</div><div class="kpi-sub">${rf.pendingTeamsCount || 0} teams • ${rf.pendingParticipants || 0} members awaiting verify</div></div>
                 <div class="kpi-card"><div class="kpi-top">Expected Registration Total</div><div class="kpi-val">${fmtInr(k.totalExpectedRegistrationIncome)}</div><div class="kpi-sub">Rejected: ${fmtInr(k.rejectedRegistrationAmount)} (${rf.rejectedTeamsCount || 0} teams)</div></div>
                 <div class="kpi-card"><div class="kpi-top">Committed Sponsorship</div><div class="kpi-val">${fmtInr(k.totalCommittedSponsorship)}</div><div class="kpi-sub">Received: ${fmtInr(k.totalReceivedSponsorship)} • Out: ${fmtInr(k.outstandingSponsorship)}</div></div>
@@ -276,7 +276,7 @@ window.OpsApp.modules = window.OpsApp.modules || {};
 
             <div class="panel">
                 <div class="section-hdr">
-                    <h3>Registration Fee Calculation Breakdown (₹150 / Member)</h3>
+                    <h3>Registration Fee Calculation Breakdown (₹250 / Member)</h3>
                     <span class="badge cyan">${(rf.teams || []).length} teams</span>
                 </div>
                 <div class="table-wrap"><table class="data-table"><thead><tr><th>Team ID</th><th>Team Name</th><th>Leader</th><th>Members</th><th>Fee Calculation</th><th>Total Fee</th><th>UTR / Txn ID</th><th>Payment Status</th><th>Verified By</th></tr></thead><tbody>
@@ -285,7 +285,7 @@ window.OpsApp.modules = window.OpsApp.modules || {};
                         <td><strong>${esc(t.team_name)}</strong><div style="font-size:0.7rem;color:#64748b;">${esc(t.scope)} • ${esc(t.registration_date)}</div></td>
                         <td>${esc(t.leader_name)}<div style="font-size:0.7rem;color:#64748b;">${esc(t.leader_email)}</div></td>
                         <td style="font-family:var(--font-mono);font-weight:700;">${t.member_count}</td>
-                        <td style="font-family:var(--font-mono);color:#475569;">${t.scope === 'International' ? 'Online (Free)' : `${t.member_count} × ₹150`}</td>
+                        <td style="font-family:var(--font-mono);color:#475569;">${t.scope === 'International' ? 'Online (Free)' : `${t.member_count} × ₹250`}</td>
                         <td style="font-family:var(--font-mono);font-weight:800;">${fmtInr(t.amount_inr)}</td>
                         <td style="font-family:var(--font-mono);font-size:0.72rem;">${esc(t.transaction_id || '-')}</td>
                         <td><span class="badge ${t.payment_verified === 1 ? 'green' : t.payment_verified === -1 ? 'rose' : 'amber'}">${esc(t.payment_status)}</span></td>
@@ -299,7 +299,7 @@ window.OpsApp.modules = window.OpsApp.modules || {};
                     <h3>Expense Ledger</h3>
                     ${hasPerm('ops:financials:write') ? `<button class="btn-primary sm" onclick="window.OpsApp.openExpenseModal()"><i class="fas fa-plus"></i> Record Expense</button>` : ''}
                 </div>
-                <div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Date</th><th>Category</th><th>Description</th><th>Department</th><th>Amount</th><th>Approval</th><th>Action</th></tr></thead><tbody>
+                <div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Date</th><th>Category</th><th>Description</th><th>Domain</th><th>Amount</th><th>Approval</th><th>Action</th></tr></thead><tbody>
                     ${data.expenses.map((ex) => `<tr>
                         <td style="font-family:var(--font-mono);">${esc(ex.expense_id)}</td>
                         <td style="font-family:var(--font-mono);">${esc(ex.expense_date)}</td>
@@ -322,7 +322,7 @@ window.OpsApp.modules = window.OpsApp.modules || {};
                     <div class="field"><label>Category *</label><input name="category" required value="Venue & Logistics"></div>
                     <div class="field"><label>Amount (INR) *</label><input name="amount" type="number" min="1" required></div>
                     <div class="field"><label>Date *</label><input name="expense_date" type="date" required value="${todayIst()}"></div>
-                    <div class="field"><label>Department *</label><input name="department" required value="Finance"></div>
+                    <div class="field"><label>Domain *</label><input name="department" required value="Finance"></div>
                 </div>
                 <div class="field"><label>Description *</label><input name="description" required></div>
                 <button type="submit" class="btn-primary">Submit Expense</button>
@@ -400,7 +400,7 @@ window.OpsApp.modules = window.OpsApp.modules || {};
         const items = [
             ['registrations', 'Registration & Participant Report', 'Daily, national, and international registration metrics'],
             ['sponsors', 'Sponsorship Pipeline Report', 'Unique sponsors, conversion status, committed & received amounts'],
-            ['tasks', 'Organizer & Task Work Report', 'Department progress, task completion, and pending items'],
+            ['tasks', 'Organizer & Task Work Report', 'Domain progress, task completion, and pending items'],
             ['work-reports', 'Daily Work Submissions Report', 'Organizer daily logs, blockers, and hours'],
             ['preparation', 'Event Preparation Milestones', 'Readiness status across all event categories'],
             ['financials', 'Financial & Expense Ledger', 'Approved expenses and sponsorship income summary']
@@ -435,7 +435,7 @@ window.OpsApp.modules = window.OpsApp.modules || {};
                 </tbody></table></div>
             </div>
             <div class="panel">
-                <div class="section-hdr"><h3>Configured Departments (${departments.length})</h3><span class="badge cyan">TZ: Asia/Kolkata</span></div>
+                <div class="section-hdr"><h3>Configured Domains (${departments.length})</h3><span class="badge cyan">TZ: Asia/Kolkata</span></div>
                 <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">${departments.map((d) => `<span class="badge slate">${esc(d.name)}</span>`).join('')}</div>
             </div>
         `;

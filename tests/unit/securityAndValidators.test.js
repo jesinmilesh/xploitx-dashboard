@@ -31,10 +31,10 @@ test('Shared validators validate emails, Indian/International phones, and fee au
     assert.equal(isValidPhone('1234567890', 'India'), false);
     assert.equal(isValidPhone('+442079460958', 'United Kingdom'), true);
 
-    assert.equal(calculateExpectedFee(1, 'offline'), 150);
-    assert.equal(calculateExpectedFee(2, 'offline'), 300);
-    assert.equal(calculateExpectedFee(3, 'offline'), 450);
-    assert.equal(calculateExpectedFee(4, 'offline'), 600);
+    assert.equal(calculateExpectedFee(1, 'offline'), 250);
+    assert.equal(calculateExpectedFee(2, 'offline'), 500);
+    assert.equal(calculateExpectedFee(3, 'offline'), 750);
+    assert.equal(calculateExpectedFee(4, 'offline'), 1000);
     assert.equal(calculateExpectedFee(5, 'offline'), null);
     assert.equal(calculateExpectedFee(2, 'online'), 0);
 });

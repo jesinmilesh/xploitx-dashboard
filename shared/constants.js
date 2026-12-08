@@ -26,10 +26,10 @@ const TEAM_LIMITS = Object.freeze({
 });
 
 const NATIONAL_PACKAGE_PRICING = Object.freeze({
-    1: 150,
-    2: 300,
-    3: 450,
-    4: 600
+    1: 250,
+    2: 500,
+    3: 750,
+    4: 1000
 });
 
 const PAYMENT_STATUS = Object.freeze({
