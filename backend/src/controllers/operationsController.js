@@ -702,18 +702,43 @@ async function exportReport(req, res) {
         let csv = '';
         if (type === 'registrations') {
             const data = await opsService.getRegistrationAnalytics({ ...req.query, limit: 10000, page: 1 });
+            const safeRows = transformDatasetForRole(data.table.rows || [], actorRole);
             csv = opsService.buildCsvDocument({
-                headers: ['ID', 'Type', 'Team / Entity', 'Leader', 'Members', 'Scope', 'Country', 'Date (IST)', 'Payment', 'Verification'],
-                rows: data.table.rows.map((r) => [r.registration_id, r.record_type, r.team_name, r.leader_name, r.member_count, r.scope, r.country, r.registration_date, r.payment_status, r.verification_status]),
-                metadata: { dateRange: `${data.range.startKey} to ${data.range.endKey}`, exportedBy: actor }
+                headers: ['ID', 'Type', 'Team / Entity', 'Leader', 'Leader Email', 'Leader Phone', 'Members', 'Scope', 'Country', 'Date (IST)', 'Amount (INR)', 'Payment', 'Verification'],
+                rows: safeRows.map((r) => [
+                    r.registration_id,
+                    r.record_type,
+                    r.team_name,
+                    r.leader_name,
+                    r.leader_email || '',
+                    r.leader_phone || '',
+                    r.member_count,
+                    r.scope,
+                    r.country,
+                    r.registration_date,
+                    Number(r.amount_inr || 0),
+                    r.payment_status,
+                    r.verification_status
+                ])
             });
         } else if (type === 'sponsors') {
             const data = await opsService.listSponsors({ ...req.query, limit: 10000, page: 1 });
-            const safeRows = transformDatasetForRole(data.rows, actorRole);
+            const safeRows = transformDatasetForRole(data.rows || [], actorRole);
             csv = opsService.buildCsvDocument({
-                headers: ['Sponsor ID', 'Company', 'Industry', 'Contact', 'Email', 'Phone', 'Status', 'Expected', 'Committed', 'Received', 'Organizer'],
-                rows: safeRows.map((s) => [s.sponsor_id, s.company_name, s.industry, s.contact_person, s.email, s.phone, s.status, s.expected_amount, s.committed_amount, s.received_amount, s.assigned_organizer]),
-                metadata: { exportedBy: actor }
+                headers: ['Sponsor ID', 'Company', 'Industry', 'Contact Person', 'Email', 'Phone', 'Status', 'Expected (INR)', 'Committed (INR)', 'Received (INR)', 'Assigned Organizer'],
+                rows: safeRows.map((s) => [
+                    s.sponsor_id,
+                    s.company_name,
+                    s.industry || '',
+                    s.contact_person || '',
+                    s.email || '',
+                    s.phone || '',
+                    s.status || '',
+                    Number(s.expected_amount || 0),
+                    Number(s.committed_amount || 0),
+                    Number(s.received_amount || 0),
+                    s.assigned_organizer || ''
+                ])
             });
         } else if (type === 'organizers' || type === 'tasks') {
             const data = await opsService.listTasks({ ...req.query, limit: 10000, page: 1 });

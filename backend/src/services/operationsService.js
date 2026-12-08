@@ -1650,15 +1650,18 @@ function csvEscape(val) {
     return str;
 }
 
-function buildCsvDocument({ headers, rows, metadata = {} }) {
-    const metaLines = [
-        `# XPLOITX 2027 Operations & Intelligence Export`,
-        `# Generated At: ${getKolkataTimestamp()}`,
-        `# Reporting Timezone: ${REPORTING_TIMEZONE}`,
-        metadata.dateRange ? `# Date Range: ${metadata.dateRange}` : null,
-        metadata.exportedBy ? `# Exported By: ${metadata.exportedBy}` : null
-    ].filter(Boolean);
-    return [...metaLines, headers.map(csvEscape).join(','), ...rows.map((r) => r.map(csvEscape).join(','))].join('\r\n');
+function buildCsvDocument({ headers, rows }) {
+    const colCount = Array.isArray(headers) ? headers.length : 0;
+    const headerLine = (headers || []).map(csvEscape).join(',');
+    const dataLines = (rows || []).map((r) => {
+        const arr = Array.isArray(r) ? r : [];
+        const normalized = [];
+        for (let i = 0; i < colCount; i++) {
+            normalized.push(csvEscape(arr[i] !== undefined && arr[i] !== null ? arr[i] : ''));
+        }
+        return normalized.join(',');
+    });
+    return `\uFEFF${[headerLine, ...dataLines].join('\r\n')}`;
 }
 
 module.exports = {
