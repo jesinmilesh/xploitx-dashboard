@@ -29,7 +29,26 @@ window.OpsApp = window.OpsApp || {};
         return (parts[0] || 'OP').slice(0, 2).toUpperCase();
     }
 
+    function resetLoginFormFields() {
+        const form = document.getElementById('login-form');
+        if (form) form.reset();
+        ['login-username', 'login-password', 'login-mfa', 'login-challenge'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+        });
+        const pwdEl = document.getElementById('login-password');
+        if (pwdEl) pwdEl.type = 'password';
+        const mfaGroup = document.getElementById('mfa-group');
+        if (mfaGroup) mfaGroup.classList.add('hidden');
+        const errEl = document.getElementById('login-error');
+        if (errEl) {
+            errEl.textContent = '';
+            errEl.classList.add('hidden');
+        }
+    }
+
     app.showAuthGate = function () {
+        resetLoginFormFields();
         document.getElementById('auth-gate').classList.remove('hidden');
         document.getElementById('app-shell').classList.add('hidden');
     };
@@ -214,10 +233,7 @@ window.OpsApp = window.OpsApp || {};
                 app.state.user = data.user;
                 app.state.role = data.role;
                 app.state.permissions = data.permissions || [];
-                document.getElementById('login-password').value = '';
-                document.getElementById('login-mfa').value = '';
-                document.getElementById('login-challenge').value = '';
-                document.getElementById('mfa-group').classList.add('hidden');
+                resetLoginFormFields();
                 app.showShell();
                 if (typeof app.startSessionTimers === 'function') app.startSessionTimers();
             } catch (err) {
