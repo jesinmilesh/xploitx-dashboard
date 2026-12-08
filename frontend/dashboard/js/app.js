@@ -11,7 +11,6 @@ window.OpsApp = window.OpsApp || {};
         { id: 'organizers', label: 'Organizer Mgmt', icon: 'fa-users', perm: 'ops:tasks:read' },
         { id: 'tasks', label: 'Task Management', icon: 'fa-list-check', perm: 'ops:tasks:read' },
         { id: 'work-reports', label: 'Daily Work Reports', icon: 'fa-file-lines', perm: 'ops:reports:read' },
-        { id: 'preparation', label: 'Event Preparation', icon: 'fa-flag-checkered', perm: 'ops:overview' },
         { id: 'financials', label: 'Financial Overview', icon: 'fa-indian-rupee-sign', perm: 'ops:financials:read' },
         { id: 'attendance', label: 'Attendance & Activity', icon: 'fa-qrcode', perm: 'ops:attendance:read' },
         { id: 'reports', label: 'Reports & Exports', icon: 'fa-file-export', perm: 'ops:export' }

@@ -41,13 +41,12 @@ window.OpsApp.modules = window.OpsApp.modules || {};
                 ${kpiCard({ title: 'Participants Today', val: fmtNum(reg.participantsToday), sub: `Approved: ${reg.approvedRegistrations} • Pending: ${reg.pendingRegistrations}`, icon: 'fa-user-check', color: '#38bdf8', target: 'registrations' })}
             </div>
 
-            <div class="section-hdr"><h3>Sponsorship, Organizing &amp; Readiness</h3></div>
+            <div class="section-hdr"><h3>Sponsorship &amp; Organizing</h3></div>
             <div class="kpi-grid">
                 ${kpiCard({ title: 'Unique Sponsors', val: fmtNum(spon.totalSponsorsInDb), sub: `Contacted today: ${spon.contactedToday} (${spon.activitiesToday} acts)`, icon: 'fa-building', color: '#818cf8', target: 'sponsors' })}
                 ${kpiCard({ title: 'Confirmed Sponsors', val: fmtNum(spon.confirmedSponsors), sub: `Interested: ${spon.interestedSponsors} • Neg: ${spon.negotiationSponsors}`, icon: 'fa-handshake', color: '#00e676', target: 'sponsors' })}
                 ${kpiCard({ title: 'Committed / Received', val: fmtInr(spon.committedAmount), sub: `Received: ${fmtInr(spon.receivedAmount)}`, icon: 'fa-indian-rupee-sign', color: '#f59e0b', target: 'financials' })}
                 ${kpiCard({ title: 'Organizing Tasks', val: `${org.completedTotal}/${org.totalTasks}`, sub: `${org.completionPct}% done • ${org.overdueTasks} overdue`, icon: 'fa-list-check', color: org.overdueTasks > 0 ? '#f43f5e' : '#00e676', target: 'tasks' })}
-                ${kpiCard({ title: 'Event Readiness', val: `${prep.overallReadinessPct}%`, sub: `${prep.completedMilestones}/${prep.totalMilestones} milestones`, icon: 'fa-gauge-high', color: '#38bdf8', target: 'preparation' })}
             </div>
 
             <div class="grid-2">

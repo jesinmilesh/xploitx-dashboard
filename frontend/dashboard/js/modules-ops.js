@@ -402,7 +402,6 @@ window.OpsApp.modules = window.OpsApp.modules || {};
             ['sponsors', 'Sponsorship Pipeline Report', 'Unique sponsors, conversion status, committed & received amounts'],
             ['tasks', 'Organizer & Task Work Report', 'Domain progress, task completion, and pending items'],
             ['work-reports', 'Daily Work Submissions Report', 'Organizer daily logs, blockers, and hours'],
-            ['preparation', 'Event Preparation Milestones', 'Readiness status across all event categories'],
             ['financials', 'Financial & Expense Ledger', 'Approved expenses and sponsorship income summary']
         ];
         root.innerHTML = `

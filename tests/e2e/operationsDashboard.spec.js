@@ -46,7 +46,7 @@ async function runDashboardE2E() {
         // Navigate across active dashboard modules
         const modules = [
             'overview', 'registrations', 'teams', 'sponsors', 'organizers',
-            'tasks', 'work-reports', 'preparation', 'financials',
+            'tasks', 'work-reports', 'financials',
             'attendance', 'reports'
         ];
         for (const mod of modules) {
