@@ -383,7 +383,7 @@ async function initSqliteSchema(db) {
         member_id TEXT UNIQUE NOT NULL,
         admin_username TEXT DEFAULT '',
         full_name TEXT NOT NULL,
-        email TEXT NOT NULL,
+        email TEXT DEFAULT '',
         email_lower TEXT UNIQUE NOT NULL,
         phone TEXT DEFAULT '',
         department TEXT NOT NULL,

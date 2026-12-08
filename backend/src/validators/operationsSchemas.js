@@ -89,9 +89,9 @@ const departmentUpdateSchema = z.object({
 
 const organizerCreateSchema = z.object({
     full_name: z.string().trim().min(2, 'Full name is required').max(120),
-    email: z.string().trim().email('Valid email required'),
+    email: z.string().trim().email('Valid email required').optional().or(z.literal('')).default(''),
     phone: z.string().trim().max(30).optional().default(''),
-    department: z.string().trim().min(2, 'Department is required').max(80),
+    department: z.string().trim().min(2, 'Domain is required').max(80),
     designation: z.string().trim().max(80).optional().default('Coordinator'),
     reporting_manager: z.string().trim().max(120).optional().default(''),
     joining_date: z.union([dateKeySchema, z.literal('')]).optional().default(''),

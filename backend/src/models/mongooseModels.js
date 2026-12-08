@@ -319,7 +319,7 @@ const organizerMemberSchema = new mongoose.Schema({
     member_id: { type: String, unique: true, required: true, index: true },
     admin_username: { type: String, default: '', index: true },
     full_name: { type: String, required: true },
-    email: { type: String, required: true },
+    email: { type: String, default: '' },
     email_lower: { type: String, unique: true, required: true, index: true },
     phone: { type: String, default: '' },
     department: { type: String, required: true, index: true },

@@ -314,13 +314,13 @@ window.OpsApp.modules = window.OpsApp.modules || {};
         root.innerHTML = `
             <div class="kpi-grid">
                 ${kpiCard({ title: 'Total Organizers', val: fmtNum(k.totalOrganizers), sub: `Active: ${k.activeOrganizers}`, icon: 'fa-users', color: '#00e676' })}
-                ${kpiCard({ title: 'Departments', val: fmtNum(window.OpsApp._depts.length), sub: 'Configurable teams', icon: 'fa-sitemap', color: '#38bdf8' })}
+                ${kpiCard({ title: 'Domains', val: fmtNum(window.OpsApp._depts.length), sub: 'Configurable domains', icon: 'fa-sitemap', color: '#38bdf8' })}
                 ${kpiCard({ title: 'Assigned Tasks', val: fmtNum(k.totalTasks), sub: `Completed: ${k.completedTotal} (${k.completionPct}%)`, icon: 'fa-list-check', color: '#818cf8' })}
                 ${kpiCard({ title: 'Daily Reports Today', val: fmtNum(k.reportsToday), sub: `Pending: ${k.reportsPendingToday}`, icon: 'fa-file-lines', color: '#f59e0b' })}
             </div>
 
             <div class="grid-2">
-                <div class="panel"><h3>Department Task Completion (%)</h3>${charts.horizontalBars(analytics.departmentBreakdown, { labelKey: 'department', valueKey: 'completionRate', maxOverride: 100, color: '#00e676' })}</div>
+                <div class="panel"><h3>Domain Task Completion (%)</h3>${charts.horizontalBars(analytics.departmentBreakdown, { labelKey: 'department', valueKey: 'completionRate', maxOverride: 100, color: '#00e676' })}</div>
                 <div class="panel"><h3>Daily Work Submission Trend</h3>${charts.barChart(analytics.charts.dailyTrend, { valueKey: 'reportsSubmitted', labelKey: 'date', color: '#38bdf8' })}</div>
             </div>
 
@@ -331,7 +331,7 @@ window.OpsApp.modules = window.OpsApp.modules || {};
                         ${hasPerm('ops:organizers:manage') ? `<button class="btn-primary sm" onclick="window.OpsApp.openOrganizerModal()"><i class="fas fa-plus"></i> Add Organizer</button>` : ''}
                     </div>
                 </div>
-                <div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Name</th><th>Department</th><th>Designation</th><th>Assigned</th><th>Completed</th><th>Pending</th><th>Overdue</th><th>Status</th></tr></thead><tbody>
+                <div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Name</th><th>Domain</th><th>Designation</th><th>Assigned</th><th>Completed</th><th>Pending</th><th>Overdue</th><th>Status</th></tr></thead><tbody>
                     ${analytics.memberActivity.map((m) => `<tr>
                         <td style="font-family:var(--font-mono);font-weight:700;">${esc(m.member_id)}</td>
                         <td><strong>${esc(m.full_name)}</strong></td>
@@ -352,15 +352,11 @@ window.OpsApp.modules = window.OpsApp.modules || {};
         const depts = window.OpsApp._depts || [];
         window.OpsApp.openModal('Add Organizing Team Member', `
             <form onsubmit="window.OpsApp.saveOrganizer(event)" class="auth-form">
+                <div class="field"><label>Full Name *</label><input name="full_name" required></div>
                 <div class="form-grid">
-                    <div class="field"><label>Full Name *</label><input name="full_name" required></div>
-                    <div class="field"><label>Email *</label><input name="email" type="email" required></div>
-                    <div class="field"><label>Department *</label><select name="department">${depts.map((d) => `<option value="${esc(d.name)}">${esc(d.name)}</option>`).join('')}</select></div>
+                    <div class="field"><label>Domain *</label><select name="department">${depts.map((d) => `<option value="${esc(d.name)}">${esc(d.name)}</option>`).join('')}</select></div>
                     <div class="field"><label>Designation</label><input name="designation" value="Coordinator"></div>
-                    <div class="field"><label>Linked Admin Username</label><input name="admin_username" placeholder="Optional existing operator"></div>
-                    <div class="field"><label>Reporting Manager</label><input name="reporting_manager"></div>
                 </div>
-                <div class="field"><label>Responsibilities</label><textarea name="responsibilities" rows="2"></textarea></div>
                 <button type="submit" class="btn-primary">Save Organizer</button>
             </form>
         `);

@@ -190,17 +190,11 @@ const TASK_PRIORITIES = Object.freeze([
 
 const DEFAULT_TASK_DEPARTMENTS = Object.freeze([
     'Technical',
-    'Web Development',
-    'Cyber Security',
     'Sponsorship',
     'Marketing',
     'Design',
-    'Content',
     'Registration',
-    'Event Management',
     'Finance',
-    'Logistics',
-    'Documentation',
     'Media and Public Relations'
 ]);
 

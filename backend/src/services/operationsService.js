@@ -766,33 +766,37 @@ async function getSponsorshipAnalytics(query = {}) {
 // ==========================================
 // 3. ORGANIZERS, DEPARTMENTS, TASKS & WORK REPORTS
 // ==========================================
+const REMOVED_DOMAINS = ['content', 'cyber security', 'documentation', 'event management', 'logistics', 'web development'];
+
 async function ensureDefaultDepartments() {
     if (isDbMongo()) {
-        const count = await TaskDepartment.countDocuments();
+        await TaskDepartment.updateMany({ name_lower: { $in: REMOVED_DOMAINS } }, { $set: { is_active: false } });
+        const count = await TaskDepartment.countDocuments({ is_active: true });
         if (count === 0) {
             for (let i = 0; i < DEFAULT_TASK_DEPARTMENTS.length; i++) {
                 const name = DEFAULT_TASK_DEPARTMENTS[i];
                 await TaskDepartment.updateOne(
                     { name_lower: name.toLowerCase() },
-                    { $setOnInsert: { dept_id: `DEPT-${String(i + 1).padStart(3, '0')}`, name, name_lower: name.toLowerCase(), description: `${name} operations`, is_active: true } },
+                    { $setOnInsert: { dept_id: `DEPT-${String(i + 1).padStart(3, '0')}`, name, name_lower: name.toLowerCase(), description: `${name} domain`, is_active: true } },
                     { upsert: true }
                 );
             }
         }
-        return (await TaskDepartment.find({}).sort({ name: 1 }).lean()).map(cleanDoc);
+        return (await TaskDepartment.find({ is_active: true }).sort({ name: 1 }).lean()).map(cleanDoc);
     }
     const db = getSqliteDb();
-    const row = await db.get('SELECT COUNT(*) as cnt FROM ops_task_departments');
+    await db.run(`UPDATE ops_task_departments SET is_active = 0 WHERE name_lower IN (${REMOVED_DOMAINS.map(() => '?').join(',')})`, REMOVED_DOMAINS);
+    const row = await db.get('SELECT COUNT(*) as cnt FROM ops_task_departments WHERE is_active = 1');
     if (!row || row.cnt === 0) {
         for (let i = 0; i < DEFAULT_TASK_DEPARTMENTS.length; i++) {
             const name = DEFAULT_TASK_DEPARTMENTS[i];
             await db.run(
                 `INSERT OR IGNORE INTO ops_task_departments (dept_id, name, name_lower, description, is_active) VALUES (?, ?, ?, ?, 1)`,
-                [`DEPT-${String(i + 1).padStart(3, '0')}`, name, name.toLowerCase(), `${name} operations`]
+                [`DEPT-${String(i + 1).padStart(3, '0')}`, name, name.toLowerCase(), `${name} domain`]
             );
         }
     }
-    return (await db.all('SELECT * FROM ops_task_departments ORDER BY name ASC')).map((r) => ({ ...r, id: String(r.id), is_active: Boolean(r.is_active) }));
+    return (await db.all('SELECT * FROM ops_task_departments WHERE is_active = 1 ORDER BY name ASC')).map((r) => ({ ...r, id: String(r.id), is_active: Boolean(r.is_active) }));
 }
 
 async function createDepartment(data) {
@@ -861,13 +865,16 @@ async function listOrganizers(query = {}) {
 }
 
 async function createOrganizer(data) {
-    const emailLower = data.email.trim().toLowerCase();
-    if (isDbMongo()) {
-        const dup = await OrganizerMember.findOne({ email_lower: emailLower }).lean();
-        if (dup) { const e = new Error(`Organizer with email "${data.email}" already exists.`); e.statusCode = 409; throw e; }
-    } else {
-        const dup = await getSqliteDb().get('SELECT member_id FROM ops_organizer_members WHERE email_lower = ?', [emailLower]);
-        if (dup) { const e = new Error(`Organizer with email "${data.email}" already exists.`); e.statusCode = 409; throw e; }
+    const cleanEmail = data.email ? data.email.trim() : '';
+    const emailLower = cleanEmail ? cleanEmail.toLowerCase() : '';
+    if (emailLower) {
+        if (isDbMongo()) {
+            const dup = await OrganizerMember.findOne({ email_lower: emailLower }).lean();
+            if (dup) { const e = new Error(`Organizer with email "${data.email}" already exists.`); e.statusCode = 409; throw e; }
+        } else {
+            const dup = await getSqliteDb().get('SELECT member_id FROM ops_organizer_members WHERE email_lower = ?', [emailLower]);
+            if (dup) { const e = new Error(`Organizer with email "${data.email}" already exists.`); e.statusCode = 409; throw e; }
+        }
     }
     const memberId = await nextSequenceId('ops_organizer', 'ORG');
     const now = new Date();
@@ -875,8 +882,8 @@ async function createOrganizer(data) {
         member_id: memberId,
         admin_username: data.admin_username || '',
         full_name: data.full_name.trim(),
-        email: data.email.trim(),
-        email_lower: emailLower,
+        email: cleanEmail,
+        email_lower: emailLower || memberId.toLowerCase(),
         phone: data.phone || '',
         department: data.department.trim(),
         designation: data.designation || 'Coordinator',
