@@ -7,6 +7,7 @@ const { isServerless } = require('../config/env');
 const { isDbMongo, getSqliteDb } = require('../config/database');
 const { ActivityLog, TeamNotification } = require('../models/mongooseModels');
 const { getKolkataTimestamp } = require('./time');
+const { computeAuditChainHash } = require('../security/dataTransform');
 
 if (!global.__xploitxMemoryLogs) {
     global.__xploitxMemoryLogs = [];
@@ -27,6 +28,14 @@ async function logActivity(action, details = '', meta = {}) {
     const ip = meta.ip ? String(meta.ip).trim().substring(0, 64) : '';
 
     const formattedLine = `[${timestamp}] [${safeAction}] [${actor}] ${safeDetails}`;
+    const prevHash = (global.__xploitxMemoryLogs[0] && global.__xploitxMemoryLogs[0].entry_hash) || 'GENESIS';
+    const entryHash = computeAuditChainHash({
+        timestamp,
+        actor,
+        action: safeAction,
+        details: safeDetails,
+        prevHash
+    });
 
     global.__xploitxMemoryLogs.unshift({
         timestamp,
@@ -36,6 +45,8 @@ async function logActivity(action, details = '', meta = {}) {
         action: safeAction,
         details: safeDetails,
         formatted: formattedLine,
+        prev_hash: prevHash,
+        entry_hash: entryHash,
         created_at: new Date().toISOString()
     });
     if (global.__xploitxMemoryLogs.length > 500) {

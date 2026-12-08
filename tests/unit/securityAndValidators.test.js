@@ -20,6 +20,16 @@ const {
     escapeRegex
 } = require('../../backend/src/security/sanitize');
 const { generateBase32Secret, generateTotpCode, verifyTotpToken } = require('../../backend/src/security/mfa');
+const {
+    encryptRecordFields,
+    decryptRecordFields,
+    computeBlindIndex,
+    transformRecordForRole,
+    signPayloadIntegrity,
+    verifyPayloadIntegrity,
+    computeAuditChainHash,
+    verifyAuditLogChain
+} = require('../../backend/src/security/dataTransform');
 
 test('Shared validators validate emails, Indian/International phones, and fee authority', () => {
     assert.equal(isValidEmail('alice@college.edu'), true);
@@ -85,4 +95,38 @@ test('RFC 6238 TOTP MFA validates current window codes and rejects forged codes'
     assert.match(validCode, /^\d{6}$/);
     assert.equal(verifyTotpToken(secret, validCode, 1, nowMs), true);
     assert.equal(verifyTotpToken(secret, '000000', 0, nowMs), validCode === '000000');
+});
+
+test('Data transformation pipeline encrypts fields, masks PII by role, signs payloads, and verifies audit chain', () => {
+    const record = { company_name: 'CyberCorp', email: 'lead@cybercorp.io', phone: '+91 9876543210', notes: 'VIP sponsor' };
+    const encrypted = encryptRecordFields(record, ['notes']);
+    assert.ok(encrypted.notes.startsWith('v1:'));
+    assert.notEqual(encrypted.notes, 'VIP sponsor');
+    assert.equal(decryptRecordFields(encrypted, ['notes']).notes, 'VIP sponsor');
+
+    const idx1 = computeBlindIndex('Lead@CyberCorp.io', 'sponsor_email');
+    const idx2 = computeBlindIndex('lead@cybercorp.io', 'sponsor_email');
+    assert.equal(idx1.length, 64);
+    assert.equal(idx1, idx2);
+
+    const adminView = transformRecordForRole(record, 'admin');
+    assert.equal(adminView.email, 'lead@cybercorp.io');
+    const coordView = transformRecordForRole(record, 'coordinator');
+    assert.equal(coordView.email, 'le***@cybercorp.io');
+    assert.equal(coordView.phone, '+91****10');
+
+    const { digest, signature } = signPayloadIntegrity({ a: 1, b: 2 });
+    assert.equal(digest.length, 64);
+    assert.equal(verifyPayloadIntegrity({ b: 2, a: 1 }, signature), true);
+    assert.equal(verifyPayloadIntegrity({ a: 1, b: 3 }, signature), false);
+
+    const h1 = computeAuditChainHash({ timestamp: 't1', actor: 'Director', action: 'LOGIN', details: 'ok', prevHash: 'GENESIS' });
+    const h2 = computeAuditChainHash({ timestamp: 't2', actor: 'Director', action: 'EXPORT', details: 'csv', prevHash: h1 });
+    const newestFirst = [
+        { timestamp: 't2', actor: 'Director', action: 'EXPORT', details: 'csv', prev_hash: h1, entry_hash: h2 },
+        { timestamp: 't1', actor: 'Director', action: 'LOGIN', details: 'ok', prev_hash: 'GENESIS', entry_hash: h1 }
+    ];
+    assert.equal(verifyAuditLogChain(newestFirst).valid, true);
+    newestFirst[1].details = 'tampered';
+    assert.equal(verifyAuditLogChain(newestFirst).valid, false);
 });

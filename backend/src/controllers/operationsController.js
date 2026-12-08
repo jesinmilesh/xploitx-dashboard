@@ -6,6 +6,7 @@ const { isDbMongo, getSqliteDb } = require('../config/database');
 const { logActivity } = require('../utils/logger');
 const { getKolkataTimestamp } = require('../utils/time');
 const { extractClientIp } = require('../middleware/rateLimiters');
+const { transformRecordForRole, transformDatasetForRole, signPayloadIntegrity } = require('../security/dataTransform');
 const opsService = require('../services/operationsService');
 const {
     sponsorCreateSchema,
@@ -68,6 +69,10 @@ async function getRegistrationAnalytics(req, res) {
     if (!ensureDb(res)) return;
     try {
         const data = await opsService.getRegistrationAnalytics(req.query);
+        const role = req.user && req.user.role;
+        if (data && data.table && Array.isArray(data.table.rows)) {
+            data.table.rows = transformDatasetForRole(data.table.rows, role);
+        }
         return res.json({ success: true, ...data });
     } catch (err) { return handleErr(res, err, 'Failed to load registration analytics.'); }
 }
@@ -76,8 +81,9 @@ async function getTeamDetails(req, res) {
     if (!ensureDb(res)) return;
     try {
         const data = await opsService.getRegistrationAnalytics({ search: req.params.id, limit: 50 });
-        const team = data.table.rows.find((r) => r.team_id === req.params.id || r.registration_id === req.params.id);
-        if (!team) return res.status(404).json({ error: 'Team not found.' });
+        const rawTeam = data.table.rows.find((r) => r.team_id === req.params.id || r.registration_id === req.params.id);
+        if (!rawTeam) return res.status(404).json({ error: 'Team not found.' });
+        const team = transformRecordForRole(rawTeam, req.user && req.user.role);
         return res.json({ success: true, team });
     } catch (err) { return handleErr(res, err, 'Failed to load team details.'); }
 }
@@ -94,6 +100,9 @@ async function listSponsors(req, res) {
     if (!ensureDb(res)) return;
     try {
         const data = await opsService.listSponsors(req.query);
+        if (data && Array.isArray(data.rows)) {
+            data.rows = transformDatasetForRole(data.rows, req.user && req.user.role);
+        }
         return res.json({ success: true, ...data });
     } catch (err) { return handleErr(res, err, 'Failed to load sponsors.'); }
 }
@@ -101,8 +110,9 @@ async function listSponsors(req, res) {
 async function getSponsorDetails(req, res) {
     if (!ensureDb(res)) return;
     try {
-        const sponsor = await opsService.getSponsorById(req.params.id);
-        if (!sponsor) return res.status(404).json({ error: 'Sponsor not found.' });
+        const rawSponsor = await opsService.getSponsorById(req.params.id);
+        if (!rawSponsor) return res.status(404).json({ error: 'Sponsor not found.' });
+        const sponsor = transformRecordForRole(rawSponsor, req.user && req.user.role);
         return res.json({ success: true, sponsor });
     } catch (err) { return handleErr(res, err, 'Failed to load sponsor.'); }
 }
@@ -478,9 +488,10 @@ async function exportReport(req, res) {
             });
         } else if (type === 'sponsors') {
             const data = await opsService.listSponsors({ ...req.query, limit: 10000, page: 1 });
+            const safeRows = transformDatasetForRole(data.rows, actorRole);
             csv = opsService.buildCsvDocument({
                 headers: ['Sponsor ID', 'Company', 'Industry', 'Contact', 'Email', 'Phone', 'Status', 'Expected', 'Committed', 'Received', 'Organizer'],
-                rows: data.rows.map((s) => [s.sponsor_id, s.company_name, s.industry, s.contact_person, s.email, s.phone, s.status, s.expected_amount, s.committed_amount, s.received_amount, s.assigned_organizer]),
+                rows: safeRows.map((s) => [s.sponsor_id, s.company_name, s.industry, s.contact_person, s.email, s.phone, s.status, s.expected_amount, s.committed_amount, s.received_amount, s.assigned_organizer]),
                 metadata: { exportedBy: actor }
             });
         } else if (type === 'organizers' || type === 'tasks') {
@@ -516,8 +527,11 @@ async function exportReport(req, res) {
         }
 
         await logActivity('OPS REPORT EXPORTED', `Exported CSV (${type})`, { actor, actorRole, ip });
+        const { digest, signature } = signPayloadIntegrity(csv);
         res.setHeader('Content-Type', 'text/csv; charset=utf-8');
         res.setHeader('Content-Disposition', `attachment; filename="xploitx-2027-${type}.csv"`);
+        res.setHeader('X-Payload-Digest', digest);
+        res.setHeader('X-Payload-Signature', signature);
         return res.send(csv);
     } catch (err) { return handleErr(res, err, 'Failed to export report.'); }
 }

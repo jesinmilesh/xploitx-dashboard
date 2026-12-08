@@ -8,6 +8,7 @@ const path = require('path');
 const { getAllowedOrigins, normalizeOriginValue, isProduction } = require('./config/env');
 const { initialiseDatabase, isDbMongo, getSqliteDb } = require('./config/database');
 const { requestSanitizerMiddleware } = require('./security/sanitize');
+const { noStoreHeadersMiddleware } = require('./middleware/authMiddleware');
 const { apiGeneralLimiter, honeypotAndSystemFileGuard } = require('./middleware/rateLimiters');
 const { notFoundApiHandler, globalErrorHandler } = require('./middleware/errorHandler');
 const { createRouter } = require('./routes');
@@ -96,9 +97,16 @@ function createApp() {
 
     app.use(express.json({ limit: '6mb' }));
     app.use(express.urlencoded({ extended: true, limit: '2mb' }));
+    app.use((req, res, next) => {
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+        res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+        return next();
+    });
     app.use(requestSanitizerMiddleware);
     app.use(honeypotAndSystemFileGuard);
     app.use('/api', apiGeneralLimiter);
+    app.use(['/api/admin', '/api/operations'], noStoreHeadersMiddleware);
 
     // Ensure lazy DB initialization for every serverless invocation or API call
     app.use(async (req, res, next) => {

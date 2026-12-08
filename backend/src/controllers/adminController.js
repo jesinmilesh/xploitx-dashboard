@@ -5,7 +5,8 @@ const { isDbMongo, getSqliteDb } = require('../config/database');
 const { COOKIE_NAMES } = require('../../../shared/constants');
 const { getPermissionsForRole } = require('../security/rbac');
 const { generateBase32Secret, buildOtpAuthUri, verifyTotpToken } = require('../security/mfa');
-const { getCookieOptions, revokeSessionToken } = require('../security/secrets');
+const { getCookieOptions, generateCsrfToken, getCsrfCookieOptions, revokeSessionToken } = require('../security/secrets');
+const { verifyAuditLogChain } = require('../security/dataTransform');
 const { authenticateOperator, verifyAdminMfaChallenge } = require('../services/authService');
 const { AdminUser, ActivityLog } = require('../models/mongooseModels');
 const { logActivity } = require('../utils/logger');
@@ -35,11 +36,14 @@ async function adminLogin(req, res) {
     }
     if (!result.success) return res.status(result.statusCode || 401).json({ error: result.error });
 
+    const csrfToken = generateCsrfToken();
     res.cookie(COOKIE_NAMES.ADMIN, result.token, getCookieOptions(2 * 60 * 60 * 1000));
+    res.cookie('XPLOITX_CSRF', csrfToken, getCsrfCookieOptions(2 * 60 * 60 * 1000));
     res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate, max-age=0');
     return res.json({
         success: true,
         token: result.token,
+        csrfToken,
         user: result.user,
         role: result.role,
         permissions: getPermissionsForRole(result.role)
@@ -58,11 +62,14 @@ async function adminVerifyMfa(req, res) {
     });
     if (!result.success) return res.status(result.statusCode || 401).json({ error: result.error });
 
+    const csrfToken = generateCsrfToken();
     res.cookie(COOKIE_NAMES.ADMIN, result.token, getCookieOptions(2 * 60 * 60 * 1000));
+    res.cookie('XPLOITX_CSRF', csrfToken, getCsrfCookieOptions(2 * 60 * 60 * 1000));
     res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate, max-age=0');
     return res.json({
         success: true,
         token: result.token,
+        csrfToken,
         user: result.user,
         role: result.role,
         permissions: getPermissionsForRole(result.role)
@@ -106,12 +113,16 @@ async function setupAdminMfa(req, res) {
 async function adminLogout(req, res) {
     if (req.authToken) await revokeSessionToken(req.authToken);
     res.clearCookie(COOKIE_NAMES.ADMIN, { path: '/' });
+    res.clearCookie('XPLOITX_CSRF', { path: '/' });
     return res.json({ success: true, message: 'Signed out cleanly.' });
 }
 
 function verifyAdminSession(req, res) {
+    const csrfToken = generateCsrfToken();
+    res.cookie('XPLOITX_CSRF', csrfToken, getCsrfCookieOptions(2 * 60 * 60 * 1000));
     return res.json({
         authenticated: true,
+        csrfToken,
         user: req.user.username,
         role: req.user.role,
         permissions: getPermissionsForRole(req.user.role)
@@ -167,6 +178,33 @@ async function getActivityLogsAdmin(req, res) {
     return res.json({ success: true, logs });
 }
 
+async function getSecurityStatus(req, res) {
+    const chainStatus = verifyAuditLogChain(global.__xploitxMemoryLogs || []);
+    return res.json({
+        success: true,
+        operator: {
+            username: req.user && req.user.username,
+            role: req.user && req.user.role,
+            mfaVerified: Boolean(req.user && req.user.mfaVerified)
+        },
+        controls: {
+            jwtSessionSigning: 'HS256 + JTI Revocation Store',
+            csrfProtection: 'Double-Submit XPLOITX_CSRF + Origin Validation',
+            rateLimiting: 'Brute-force & Write Rate Limiters Active',
+            noSqlAndXssSanitization: 'In-Place Sanitizer + Strict Zod Schemas',
+            securityHeaders: 'Helmet CSP, HSTS, X-Frame-Options DENY, No-Sniff, No-Store'
+        },
+        dataTransformationAlgorithm: {
+            atRestEncryption: 'AES-256-GCM (96-bit random IV + 128-bit Auth Tag)',
+            blindIndexing: 'Deterministic HMAC-SHA256',
+            roleBasedPiiMasking: 'Active (Full PII restricted to super_admin/admin)',
+            csvInjectionGuard: 'CWE-1236 Formula Neutralization',
+            payloadIntegrity: 'Canonical JSON + SHA-256 Digest + HMAC-SHA256 Signature',
+            auditHashChain: chainStatus
+        }
+    });
+}
+
 module.exports = {
     adminLogin,
     adminVerifyMfa,
@@ -175,5 +213,6 @@ module.exports = {
     verifyAdminSession,
     listOperators,
     createOperator,
-    getActivityLogsAdmin
+    getActivityLogsAdmin,
+    getSecurityStatus
 };

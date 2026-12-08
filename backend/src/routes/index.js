@@ -4,8 +4,8 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 
-const { verifyAdmin, requireRole, requirePermission } = require('../middleware/authMiddleware');
-const { adminLoginLimiter } = require('../middleware/rateLimiters');
+const { verifyAdmin, requireRole, requirePermission, responseIntegrityMiddleware } = require('../middleware/authMiddleware');
+const { adminLoginLimiter, operationsWriteLimiter } = require('../middleware/rateLimiters');
 const { ROLES } = require('../../../shared/constants');
 
 const healthController = require('../controllers/healthController');
@@ -41,10 +41,17 @@ function createRouter() {
     router.get('/api/admin/operators', verifyAdmin, requireRole(ROLES.SUPER_ADMIN), adminController.listOperators);
     router.post('/api/admin/operators', verifyAdmin, requireRole(ROLES.SUPER_ADMIN), adminController.createOperator);
     router.get('/api/admin/activity-log', verifyAdmin, requirePermission('logs:read'), adminController.getActivityLogsAdmin);
+    router.get('/api/admin/security/status', verifyAdmin, adminController.getSecurityStatus);
 
     // ==========================================
     // OPERATIONS & INTELLIGENCE DASHBOARD API
     // ==========================================
+    router.use('/api/operations', responseIntegrityMiddleware, (req, res, next) => {
+        if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method)) {
+            return operationsWriteLimiter(req, res, next);
+        }
+        return next();
+    });
     router.get('/api/operations/overview', verifyAdmin, requirePermission('ops:overview'), operationsController.getOverview);
     router.get('/api/operations/search', verifyAdmin, requirePermission('ops:read'), operationsController.globalSearch);
 

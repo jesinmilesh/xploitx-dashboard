@@ -4,6 +4,9 @@ window.OpsApp = window.OpsApp || {};
 
 window.OpsApp.state = {
     token: null,
+    csrfToken: null,
+    lastPayloadDigest: null,
+    lastPayloadSignature: null,
     user: null,
     role: null,
     permissions: [],
@@ -42,10 +45,22 @@ window.OpsApp.hasPerm = function (perm) {
     return perms.includes('*') || perms.includes(perm);
 };
 
+window.OpsApp.getCsrfToken = function () {
+    if (window.OpsApp.state.csrfToken) return window.OpsApp.state.csrfToken;
+    const match = document.cookie.match(/(?:^|;\s*)XPLOITX_CSRF=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : '';
+};
+
 window.OpsApp.authHeaders = function () {
-    return window.OpsApp.state.token
-        ? { 'Authorization': 'Bearer ' + window.OpsApp.state.token }
-        : {};
+    const headers = { 'X-Requested-With': 'XMLHttpRequest' };
+    if (window.OpsApp.state.token) {
+        headers['Authorization'] = 'Bearer ' + window.OpsApp.state.token;
+    }
+    const csrf = window.OpsApp.getCsrfToken();
+    if (csrf) {
+        headers['X-CSRF-Token'] = csrf;
+    }
+    return headers;
 };
 
 window.OpsApp.api = async function (path, options = {}) {
@@ -71,6 +86,10 @@ window.OpsApp.api = async function (path, options = {}) {
         try { const j = await res.json(); if (j && j.error) msg = j.error; } catch {}
         throw new Error(msg);
     }
+    const digest = res.headers.get('X-Payload-Digest');
+    const sig = res.headers.get('X-Payload-Signature');
+    if (digest) window.OpsApp.state.lastPayloadDigest = digest;
+    if (sig) window.OpsApp.state.lastPayloadSignature = sig;
     const ct = res.headers.get('content-type') || '';
     return ct.includes('application/json') ? res.json() : res;
 };

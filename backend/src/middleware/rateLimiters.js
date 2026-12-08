@@ -92,6 +92,13 @@ const apiGeneralLimiter = makeLimiter({
     message: 'Too many API requests from this IP. Please try again later.'
 });
 
+const operationsWriteLimiter = makeLimiter({
+    windowMs: 15 * 60 * 1000,
+    maxProd: 120,
+    maxDev: 1500,
+    message: 'Too many operational write requests. Please slow down and try again.'
+});
+
 const HONEYPOT_PATHS = [
     '/wp-admin', '/wp-login', '/phpmyadmin', '/pma', '/admin.php',
     '/.env', '/.git', '/.aws', '/config.json', '/id_rsa', '/web.config',
@@ -141,5 +148,6 @@ module.exports = {
     portalRequestLimiter,
     qrRateLimiter,
     apiGeneralLimiter,
+    operationsWriteLimiter,
     honeypotAndSystemFileGuard
 };

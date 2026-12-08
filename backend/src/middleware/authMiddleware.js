@@ -3,6 +3,7 @@
 const { COOKIE_NAMES, ROLES } = require('../../../shared/constants');
 const { getAllowedOrigins, getApiKey } = require('../config/env');
 const { timingSafeEqualStr } = require('../security/crypto');
+const { signPayloadIntegrity } = require('../security/dataTransform');
 const { hasPermission, hasAnyRole, normalizeRole } = require('../security/rbac');
 const { parseCookies, verifySessionToken, isTokenRevoked } = require('../security/secrets');
 
@@ -29,14 +30,49 @@ function validateCookieCsrfOrigin(req, source) {
     })() : '');
 
     if (!candidate) return false;
-    if (candidate.startsWith('http://localhost') || candidate.startsWith('http://127.0.0.1')) return true;
-    return getAllowedOrigins().includes(candidate);
+    const originValid =
+        candidate.startsWith('http://localhost') ||
+        candidate.startsWith('http://127.0.0.1') ||
+        getAllowedOrigins().includes(candidate);
+    if (!originValid) return false;
+
+    const cookies = parseCookies(req);
+    const csrfCookie = cookies && cookies.XPLOITX_CSRF;
+    if (csrfCookie) {
+        const csrfHeader = req.headers && (req.headers['x-csrf-token'] || req.headers['x-xsrf-token']);
+        if (!csrfHeader || !timingSafeEqualStr(String(csrfHeader), String(csrfCookie))) {
+            return false;
+        }
+    }
+    return true;
 }
 
 function applyNoCacheHeaders(res) {
     res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate, max-age=0');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');
+}
+
+function noStoreHeadersMiddleware(req, res, next) {
+    applyNoCacheHeaders(res);
+    return next();
+}
+
+function responseIntegrityMiddleware(req, res, next) {
+    const originalJson = res.json.bind(res);
+    res.json = (body) => {
+        try {
+            if (body && typeof body === 'object') {
+                const { digest, signature } = signPayloadIntegrity(body);
+                res.setHeader('X-Payload-Digest', digest);
+                res.setHeader('X-Payload-Signature', signature);
+            }
+        } catch {
+            // Non-fatal: still return response if signing fails
+        }
+        return originalJson(body);
+    };
+    return next();
 }
 
 async function verifyAdmin(req, res, next) {
@@ -187,5 +223,7 @@ module.exports = {
     resolveAttendanceSession,
     verifyAttendanceAuth,
     verifyTeamAuth,
-    extractToken
+    extractToken,
+    noStoreHeadersMiddleware,
+    responseIntegrityMiddleware
 };

@@ -38,6 +38,23 @@ function getCookieOptions(maxAgeMs) {
     };
 }
 
+function generateCsrfToken() {
+    return crypto.randomBytes(24).toString('hex');
+}
+
+function getCsrfCookieOptions(maxAgeMs) {
+    const prod = isProduction();
+    const sameSiteRaw = String(process.env.COOKIE_SAME_SITE || 'lax').toLowerCase();
+    const sameSite = ['strict', 'lax', 'none'].includes(sameSiteRaw) ? sameSiteRaw : 'lax';
+    return {
+        httpOnly: false,
+        secure: prod || sameSite === 'none',
+        sameSite,
+        path: '/',
+        maxAge: maxAgeMs
+    };
+}
+
 function signSessionToken(payload, expiresIn = '2h') {
     const jti = crypto.randomUUID();
     return jwt.sign({ ...payload, jti }, getJwtSecret(), {
@@ -116,6 +133,8 @@ async function revokeSessionToken(token) {
 module.exports = {
     parseCookies,
     getCookieOptions,
+    generateCsrfToken,
+    getCsrfCookieOptions,
     signSessionToken,
     verifySessionToken,
     isTokenRevoked,
