@@ -44,6 +44,11 @@ window.OpsApp = window.OpsApp || {};
             errEl.textContent = '';
             errEl.classList.add('hidden');
         }
+        const submitBtn = document.getElementById('login-submit');
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="fas fa-arrow-right-to-bracket"></i> Sign In to Dashboard';
+        }
     }
 
     app.showAuthGate = function () {
@@ -198,11 +203,17 @@ window.OpsApp = window.OpsApp || {};
         document.getElementById('login-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const errEl = document.getElementById('login-error');
+            const submitBtn = document.getElementById('login-submit');
             errEl.classList.add('hidden');
             const username = document.getElementById('login-username').value.trim();
             const password = document.getElementById('login-password').value;
             const challengeToken = document.getElementById('login-challenge').value;
             const code = document.getElementById('login-mfa').value.trim();
+
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Signing you in...';
+            }
 
             try {
                 let res;
@@ -224,6 +235,10 @@ window.OpsApp = window.OpsApp || {};
                     document.getElementById('login-challenge').value = data.challengeToken;
                     document.getElementById('mfa-group').classList.remove('hidden');
                     document.getElementById('login-mfa').focus();
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.innerHTML = '<i class="fas fa-key"></i> Verify &amp; Sign In';
+                    }
                     return;
                 }
                 if (!res.ok || !data.success) throw new Error(data.error || 'Authentication failed');
@@ -232,12 +247,19 @@ window.OpsApp = window.OpsApp || {};
                 app.state.user = data.user;
                 app.state.role = data.role;
                 app.state.permissions = data.permissions || [];
+                await new Promise((r) => setTimeout(r, 350));
                 resetLoginFormFields();
                 app.showShell();
                 if (typeof app.startSessionTimers === 'function') app.startSessionTimers();
             } catch (err) {
                 errEl.textContent = err.message;
                 errEl.classList.remove('hidden');
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = challengeToken
+                        ? '<i class="fas fa-key"></i> Verify &amp; Sign In'
+                        : '<i class="fas fa-arrow-right-to-bracket"></i> Sign In to Dashboard';
+                }
             }
         });
 
