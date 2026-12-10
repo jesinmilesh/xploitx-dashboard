@@ -93,6 +93,7 @@ async function getRegistrationAnalytics(query = {}) {
         const intl = isTeamInternational(t, tMembers);
         const createdKey = getIstDateKey(t.created_at) || todayKey;
         const country = (leader && leader.country) ? leader.country : (intl ? 'International' : 'India');
+        const college = (leader && leader.college) ? leader.college : ((tMembers.find((m) => m.college) || {}).college || '');
         const memberCount = tMembers.length;
         const calculatedFee = intl ? 0 : (NATIONAL_PACKAGE_PRICING[memberCount] || (memberCount * 250));
         const effectiveFee = intl ? 0 : calculatedFee;
@@ -104,6 +105,7 @@ async function getRegistrationAnalytics(query = {}) {
             leader_name: leader ? leader.name : (t.email || 'Team Leader'),
             leader_email: t.email || '',
             leader_phone: leader ? leader.phone : '',
+            college,
             member_count: memberCount,
             members: tMembers.map((m) => ({
                 name: m.name,
@@ -141,6 +143,7 @@ async function getRegistrationAnalytics(query = {}) {
             leader_name: i.name,
             leader_email: i.email,
             leader_phone: '',
+            college: i.organization || '',
             member_count: 1,
             members: [{ name: i.name, email: i.email, role: 'INDIVIDUAL', college: i.organization || '', country: i.country }],
             category: i.track_interest || 'International Online',

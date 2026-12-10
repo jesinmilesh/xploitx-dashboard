@@ -144,17 +144,18 @@ window.OpsApp.modules = window.OpsApp.modules || {};
         root.innerHTML = `
             <div class="panel">
                 <div class="section-hdr"><h3>Registered Teams Roster (${teams.length})</h3></div>
-                <div class="table-wrap"><table class="data-table"><thead><tr><th>Team ID</th><th>Team Name</th><th>Leader</th><th>Members</th><th>Scope</th><th>Payment</th><th>Status</th><th>Inspect</th></tr></thead><tbody>
+                <div class="table-wrap"><table class="data-table"><thead><tr><th>Team ID</th><th>Team Name</th><th>Leader</th><th>College</th><th>Members</th><th>Scope</th><th>Payment</th><th>Status</th><th>Inspect</th></tr></thead><tbody>
                     ${teams.map((t) => `<tr>
                         <td style="font-family:var(--font-mono);font-weight:700;">${esc(t.team_id)}</td>
                         <td><strong>${esc(t.team_name)}</strong></td>
                         <td>${esc(t.leader_name)}<div style="font-size:0.7rem;color:#64748b;">${esc(t.leader_email)}</div></td>
+                        <td>${esc(t.college || (t.members && t.members[0] && t.members[0].college) || '-')}</td>
                         <td style="font-family:var(--font-mono);">${t.member_count}</td>
                         <td><span class="badge ${t.scope === 'National' ? 'green' : 'cyan'}">${esc(t.scope)}</span></td>
                         <td>${esc(t.payment_status)}</td>
                         <td><span class="badge ${t.verification_status === 'Approved' ? 'green' : 'amber'}">${esc(t.verification_status)}</span></td>
                         <td><button class="btn-ghost sm" onclick="window.OpsApp.inspectTeam('${esc(t.team_id)}')">View Roster</button></td>
-                    </tr>`).join('') || '<tr><td colspan="8" style="text-align:center;color:#64748b;">No team registrations yet.</td></tr>'}
+                    </tr>`).join('') || '<tr><td colspan="9" style="text-align:center;color:#64748b;">No team registrations yet.</td></tr>'}
                 </tbody></table></div>
             </div>
         `;
