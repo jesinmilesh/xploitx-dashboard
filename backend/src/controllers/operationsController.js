@@ -507,19 +507,21 @@ async function exportReport(req, res) {
                         { label: 'Approved / Pending', value: `${s.approvedRegistrations || 0} / ${s.pendingRegistrations || 0}` }
                     ],
                     columns: [
-                        { label: 'ID', width: 78 },
-                        { label: 'Team / Entity', width: 112 },
-                        { label: 'Leader', width: 92 },
-                        { label: 'Mem', width: 32, align: 'center' },
-                        { label: 'Scope', width: 58 },
-                        { label: 'Date (IST)', width: 65 },
-                        { label: 'Payment', width: 54 },
-                        { label: 'Status', width: 54 }
+                        { label: 'ID', width: 66 },
+                        { label: 'Team / Entity', width: 88 },
+                        { label: 'Leader', width: 76 },
+                        { label: 'College', width: 96 },
+                        { label: 'Mem', width: 26, align: 'center' },
+                        { label: 'Scope', width: 48 },
+                        { label: 'Date (IST)', width: 56 },
+                        { label: 'Payment', width: 46 },
+                        { label: 'Status', width: 46 }
                     ],
                     rows: rows.map((r) => [
                         r.registration_id,
                         r.team_name,
                         r.leader_name,
+                        r.college || (r.members && r.members[0] && r.members[0].college) || '—',
                         r.member_count,
                         r.scope,
                         r.registration_date,
@@ -656,12 +658,13 @@ async function exportReport(req, res) {
             const data = await opsService.getRegistrationAnalytics({ ...req.query, limit: 10000, page: 1 });
             const safeRows = transformDatasetForRole(data.table.rows || [], actorRole);
             csv = opsService.buildCsvDocument({
-                headers: ['ID', 'Type', 'Team / Entity', 'Leader', 'Leader Email', 'Leader Phone', 'Members', 'Scope', 'Country', 'Date (IST)', 'Payment', 'Verification'],
+                headers: ['ID', 'Type', 'Team / Entity', 'Leader', 'College', 'Leader Email', 'Leader Phone', 'Members', 'Scope', 'Country', 'Date (IST)', 'Payment', 'Verification'],
                 rows: safeRows.map((r) => [
                     r.registration_id,
                     r.record_type,
                     r.team_name,
                     r.leader_name,
+                    r.college || (r.members && r.members[0] && r.members[0].college) || '',
                     r.leader_email || '',
                     r.leader_phone || '',
                     r.member_count,

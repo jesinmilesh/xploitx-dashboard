@@ -111,18 +111,19 @@ window.OpsApp.modules = window.OpsApp.modules || {};
                         ${hasPerm('ops:export') ? `<button type="button" class="btn-primary sm" onclick="window.OpsApp.downloadFile('/api/operations/reports/export/registrations','xploitx-registrations.csv')"><i class="fas fa-download"></i> CSV</button>` : ''}
                     </div>
                 </div>
-                <div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Team / Entity</th><th>Leader</th><th>Size</th><th>Scope</th><th>Country</th><th>Date (IST)</th><th>Payment</th><th>Status</th></tr></thead><tbody>
+                <div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Team / Entity</th><th>Leader</th><th>College</th><th>Size</th><th>Scope</th><th>Country</th><th>Date (IST)</th><th>Payment</th><th>Status</th></tr></thead><tbody>
                     ${data.table.rows.map((r) => `<tr>
                         <td style="font-family:var(--font-mono);font-weight:700;">${esc(r.registration_id)}</td>
                         <td><strong>${esc(r.team_name)}</strong></td>
                         <td>${esc(r.leader_name)}</td>
+                        <td>${esc(r.college || (r.members && r.members[0] && r.members[0].college) || '-')}</td>
                         <td style="font-family:var(--font-mono);">${r.member_count}</td>
                         <td><span class="badge ${r.scope === 'National' ? 'green' : 'cyan'}">${esc(r.scope)}</span></td>
                         <td>${esc(r.country)}</td>
                         <td style="font-family:var(--font-mono);">${esc(r.registration_date)}</td>
                         <td>${esc(r.payment_status)}</td>
                         <td><span class="badge ${r.verification_status === 'Approved' ? 'green' : r.verification_status === 'Rejected' ? 'rose' : 'amber'}">${esc(r.verification_status)}</span></td>
-                    </tr>`).join('') || '<tr><td colspan="9" style="text-align:center;color:#64748b;">No records found.</td></tr>'}
+                    </tr>`).join('') || '<tr><td colspan="10" style="text-align:center;color:#64748b;">No records found.</td></tr>'}
                 </tbody></table></div>
                 <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.76rem;color:#94a3b8;">
                     <span>Page ${data.table.pagination.page} of ${data.table.pagination.totalPages}</span>
