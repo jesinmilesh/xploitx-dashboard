@@ -258,93 +258,6 @@ window.OpsApp.modules = window.OpsApp.modules || {};
     };
 
     // ==========================================
-    // 9. FINANCIAL OVERVIEW
-    // ==========================================
-    window.OpsApp.modules.financials = async function (root) {
-        const data = await api(`/financials?${dateQuery().toString()}`);
-        const k = data.kpis;
-        const rf = data.registrationFinancials || { teams: [] };
-        root.innerHTML = `
-            <div class="kpi-grid">
-                <div class="kpi-card"><div class="kpi-top">Verified Registration Income</div><div class="kpi-val">${fmtInr(k.verifiedRegistrationIncome)}</div><div class="kpi-sub">${rf.verifiedTeamsCount || 0} teams • ${rf.totalPayingParticipants || 0} members (₹250/member)</div></div>
-                <div class="kpi-card"><div class="kpi-top">Pending Registration Income</div><div class="kpi-val">${fmtInr(k.pendingRegistrationIncome)}</div><div class="kpi-sub">${rf.pendingTeamsCount || 0} teams • ${rf.pendingParticipants || 0} members awaiting verify</div></div>
-                <div class="kpi-card"><div class="kpi-top">Expected Registration Total</div><div class="kpi-val">${fmtInr(k.totalExpectedRegistrationIncome)}</div><div class="kpi-sub">Rejected: ${fmtInr(k.rejectedRegistrationAmount)} (${rf.rejectedTeamsCount || 0} teams)</div></div>
-                <div class="kpi-card"><div class="kpi-top">Committed Sponsorship</div><div class="kpi-val">${fmtInr(k.totalCommittedSponsorship)}</div><div class="kpi-sub">Received: ${fmtInr(k.totalReceivedSponsorship)} • Out: ${fmtInr(k.outstandingSponsorship)}</div></div>
-                <div class="kpi-card"><div class="kpi-top">Approved Expenses</div><div class="kpi-val">${fmtInr(k.totalRecordedExpenses)}</div><div class="kpi-sub">Pending approvals: ${k.pendingExpenseApprovals}</div></div>
-                <div class="kpi-card"><div class="kpi-top">Net Recorded Balance</div><div class="kpi-val">${fmtInr(k.netRecordedBalance)}</div><div class="kpi-sub">Verified Reg + Received Spon - Expenses</div></div>
-            </div>
-
-            <div class="panel">
-                <div class="section-hdr">
-                    <h3>Registration Fee Calculation Breakdown (₹250 / Member)</h3>
-                    <span class="badge cyan">${(rf.teams || []).length} teams</span>
-                </div>
-                <div class="table-wrap"><table class="data-table"><thead><tr><th>Team ID</th><th>Team Name</th><th>Leader</th><th>Members</th><th>Fee Calculation</th><th>Total Fee</th><th>UTR / Txn ID</th><th>Payment Status</th><th>Verified By</th></tr></thead><tbody>
-                    ${(rf.teams || []).map((t) => `<tr>
-                        <td style="font-family:var(--font-mono);font-weight:700;">${esc(t.team_id)}</td>
-                        <td><strong>${esc(t.team_name)}</strong><div style="font-size:0.7rem;color:#64748b;">${esc(t.scope)} • ${esc(t.registration_date)}</div></td>
-                        <td>${esc(t.leader_name)}<div style="font-size:0.7rem;color:#64748b;">${esc(t.leader_email)}</div></td>
-                        <td style="font-family:var(--font-mono);font-weight:700;">${t.member_count}</td>
-                        <td style="font-family:var(--font-mono);color:#475569;">${t.scope === 'International' ? 'Online (Free)' : `${t.member_count} × ₹250`}</td>
-                        <td style="font-family:var(--font-mono);font-weight:800;">${fmtInr(t.amount_inr)}</td>
-                        <td style="font-family:var(--font-mono);font-size:0.72rem;">${esc(t.transaction_id || '-')}</td>
-                        <td><span class="badge ${t.payment_verified === 1 ? 'green' : t.payment_verified === -1 ? 'rose' : 'amber'}">${esc(t.payment_status)}</span></td>
-                        <td style="font-size:0.75rem;color:#475569;">${esc(t.verified_by || '-')}</td>
-                    </tr>`).join('') || '<tr><td colspan="9" style="text-align:center;color:#64748b;">No team registrations found.</td></tr>'}
-                </tbody></table></div>
-            </div>
-
-            <div class="panel">
-                <div class="section-hdr">
-                    <h3>Expense Ledger</h3>
-                    ${hasPerm('ops:financials:write') ? `<button class="btn-primary sm" onclick="window.OpsApp.openExpenseModal()"><i class="fas fa-plus"></i> Record Expense</button>` : ''}
-                </div>
-                <div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Date</th><th>Category</th><th>Description</th><th>Domain</th><th>Amount</th><th>Approval</th><th>Action</th></tr></thead><tbody>
-                    ${data.expenses.map((ex) => `<tr>
-                        <td style="font-family:var(--font-mono);">${esc(ex.expense_id)}</td>
-                        <td style="font-family:var(--font-mono);">${esc(ex.expense_date)}</td>
-                        <td>${esc(ex.category)}</td>
-                        <td>${esc(ex.description)}</td>
-                        <td>${esc(ex.department)}</td>
-                        <td style="font-family:var(--font-mono);font-weight:700;">${fmtInr(ex.amount)}</td>
-                        <td><span class="badge ${ex.approval_status === 'APPROVED' ? 'green' : ex.approval_status === 'REJECTED' ? 'rose' : 'amber'}">${esc(ex.approval_status)}</span></td>
-                        <td>${ex.approval_status === 'PENDING' && hasPerm('ops:expenses:approve') ? `<button class="btn-ghost sm" onclick="window.OpsApp.approveExpense('${esc(ex.expense_id)}')">Approve</button>` : '-'}</td>
-                    </tr>`).join('') || '<tr><td colspan="8" style="text-align:center;color:#64748b;">No expenses recorded yet.</td></tr>'}
-                </tbody></table></div>
-            </div>
-        `;
-    };
-
-    window.OpsApp.openExpenseModal = function () {
-        window.OpsApp.openModal('Record Event Expense', `
-            <form onsubmit="window.OpsApp.saveExpense(event)" class="auth-form">
-                <div class="form-grid">
-                    <div class="field"><label>Category *</label><input name="category" required value="Venue & Logistics"></div>
-                    <div class="field"><label>Amount (INR) *</label><input name="amount" type="number" min="1" required></div>
-                    <div class="field"><label>Date *</label><input name="expense_date" type="date" required value="${todayIst()}"></div>
-                    <div class="field"><label>Domain *</label><input name="department" required value="Finance"></div>
-                </div>
-                <div class="field"><label>Description *</label><input name="description" required></div>
-                <button type="submit" class="btn-primary">Submit Expense</button>
-            </form>
-        `);
-    };
-
-    window.OpsApp.saveExpense = async function (e) {
-        e.preventDefault();
-        try {
-            await api('/expenses', { method: 'POST', body: Object.fromEntries(new FormData(e.target).entries()) });
-            window.OpsApp.closeModal();
-            window.OpsApp.reload();
-        } catch (err) { alert(err.message); }
-    };
-
-    window.OpsApp.approveExpense = async function (id) {
-        await api(`/expenses/${id}`, { method: 'PATCH', body: { approval_status: 'APPROVED' } });
-        window.OpsApp.reload();
-    };
-
-    // ==========================================
     // 10. ATTENDANCE & ACTIVITY
     // ==========================================
     window.OpsApp.modules.attendance = async function (root) {
@@ -399,10 +312,9 @@ window.OpsApp.modules = window.OpsApp.modules || {};
     window.OpsApp.modules.reports = async function (root) {
         const items = [
             ['registrations', 'Registration & Participant Report', 'Daily, national, and international registration metrics'],
-            ['sponsors', 'Sponsorship Pipeline Report', 'Unique sponsors, conversion status, committed & received amounts'],
+            ['sponsors', 'Sponsorship Pipeline Report', 'Unique sponsors, outreach & conversion status'],
             ['tasks', 'Organizer & Task Work Report', 'Domain progress, task completion, and pending items'],
-            ['work-reports', 'Daily Work Submissions Report', 'Organizer daily logs, blockers, and hours'],
-            ['financials', 'Financial & Expense Ledger', 'Approved expenses and sponsorship income summary']
+            ['work-reports', 'Daily Work Submissions Report', 'Organizer daily logs, blockers, and hours']
         ];
         root.innerHTML = `
             <div class="grid-3">
@@ -445,7 +357,7 @@ window.OpsApp.modules = window.OpsApp.modules || {};
             <form onsubmit="window.OpsApp.saveTarget(event)" class="auth-form">
                 <div class="field"><label>Label *</label><input name="label" required placeholder="e.g. Confirmed Sponsors Goal"></div>
                 <div class="form-grid">
-                    <div class="field"><label>Metric</label><select name="metric"><option value="total_teams">Total Teams</option><option value="total_participants">Total Participants</option><option value="confirmed_sponsors">Confirmed Sponsors</option><option value="committed_sponsorship_amount">Committed Sponsorship</option></select></div>
+                    <div class="field"><label>Metric</label><select name="metric"><option value="total_teams">Total Teams</option><option value="total_participants">Total Participants</option><option value="confirmed_sponsors">Confirmed Sponsors</option></select></div>
                     <div class="field"><label>Target Value *</label><input name="target_value" type="number" min="1" required></div>
                     <div class="field"><label>Start Date *</label><input name="start_date" type="date" required value="${todayIst()}"></div>
                 </div>

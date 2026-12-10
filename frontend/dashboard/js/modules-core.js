@@ -45,7 +45,6 @@ window.OpsApp.modules = window.OpsApp.modules || {};
             <div class="kpi-grid">
                 ${kpiCard({ title: 'Unique Sponsors', val: fmtNum(spon.totalSponsorsInDb), sub: `Contacted today: ${spon.contactedToday} (${spon.activitiesToday} acts)`, icon: 'fa-building', color: '#818cf8', target: 'sponsors' })}
                 ${kpiCard({ title: 'Confirmed Sponsors', val: fmtNum(spon.confirmedSponsors), sub: `Interested: ${spon.interestedSponsors} • Neg: ${spon.negotiationSponsors}`, icon: 'fa-handshake', color: '#00e676', target: 'sponsors' })}
-                ${kpiCard({ title: 'Committed / Received', val: fmtInr(spon.committedAmount), sub: `Received: ${fmtInr(spon.receivedAmount)}`, icon: 'fa-indian-rupee-sign', color: '#f59e0b', target: 'financials' })}
                 ${kpiCard({ title: 'Organizing Tasks', val: `${org.completedTotal}/${org.totalTasks}`, sub: `${org.completionPct}% done • ${org.overdueTasks} overdue`, icon: 'fa-list-check', color: org.overdueTasks > 0 ? '#f43f5e' : '#00e676', target: 'tasks' })}
             </div>
 
@@ -58,12 +57,6 @@ window.OpsApp.modules = window.OpsApp.modules || {};
                 ])}</div>
                 <div class="panel"><div class="section-hdr"><h3>Registration Verification Status</h3></div>${charts.donutChart(data.charts.registrationStatus.map((s) => ({ label: s.label, value: s.count })))}</div>
                 <div class="panel"><div class="section-hdr"><h3>Sponsorship Pipeline Funnel</h3></div>${charts.horizontalBars(data.charts.sponsorshipFunnel, { labelKey: 'stage', valueKey: 'count', color: '#818cf8' })}</div>
-                <div class="panel"><div class="section-hdr"><h3>Sponsorship Financials (INR)</h3></div>${charts.horizontalBars([
-                    { label: 'Expected', value: data.charts.sponsorshipFinancials.expectedAmount },
-                    { label: 'Committed', value: data.charts.sponsorshipFinancials.committedAmount },
-                    { label: 'Received', value: data.charts.sponsorshipFinancials.receivedAmount },
-                    { label: 'Outstanding', value: data.charts.sponsorshipFinancials.pendingAmount }
-                ], { color: '#f59e0b' })}</div>
                 <div class="panel"><div class="section-hdr"><h3>Domain Task Performance (%)</h3></div>${charts.horizontalBars((data.charts.departmentPerformance || []).slice(0, 8), { labelKey: 'department', valueKey: 'completionRate', maxOverride: 100, color: '#00e676' })}</div>
                 <div class="panel"><div class="section-hdr"><h3>Daily Operational Activity (Tasks &amp; Reports)</h3></div>${charts.barChart(data.charts.taskDailyTrend, { valueKey: 'completed', labelKey: 'date', color: '#818cf8' })}</div>
             </div>
@@ -158,7 +151,7 @@ window.OpsApp.modules = window.OpsApp.modules || {};
                         <td>${esc(t.leader_name)}<div style="font-size:0.7rem;color:#64748b;">${esc(t.leader_email)}</div></td>
                         <td style="font-family:var(--font-mono);">${t.member_count}</td>
                         <td><span class="badge ${t.scope === 'National' ? 'green' : 'cyan'}">${esc(t.scope)}</span></td>
-                        <td>${esc(t.payment_status)} (${fmtInr(t.amount_inr)})</td>
+                        <td>${esc(t.payment_status)}</td>
                         <td><span class="badge ${t.verification_status === 'Approved' ? 'green' : 'amber'}">${esc(t.verification_status)}</span></td>
                         <td><button class="btn-ghost sm" onclick="window.OpsApp.inspectTeam('${esc(t.team_id)}')">View Roster</button></td>
                     </tr>`).join('') || '<tr><td colspan="8" style="text-align:center;color:#64748b;">No team registrations yet.</td></tr>'}
@@ -192,8 +185,7 @@ window.OpsApp.modules = window.OpsApp.modules || {};
                 ${kpiCard({ title: 'Unique Sponsors', val: fmtNum(k.totalSponsorsInDb), sub: `Contacted today: ${k.contactedToday}`, icon: 'fa-building', color: '#818cf8' })}
                 ${kpiCard({ title: 'Activities Today', val: fmtNum(k.activitiesToday), sub: `Total interactions: ${k.totalOutreachActivities}`, icon: 'fa-phone-volume', color: '#38bdf8' })}
                 ${kpiCard({ title: 'Interested / Neg', val: `${k.interestedSponsors} / ${k.negotiationSponsors}`, sub: `Proposals sent: ${k.proposalsSent}`, icon: 'fa-fire', color: '#f59e0b' })}
-                ${kpiCard({ title: 'Confirmed / Paid', val: `${k.confirmedSponsors} / ${k.paidSponsors}`, sub: `Follow-ups due: ${k.followUpsDueTodayCount} (${k.overdueFollowUpsCount} overdue)`, icon: 'fa-handshake', color: '#00e676' })}
-                ${kpiCard({ title: 'Committed / Received', val: fmtInr(k.committedAmount), sub: `Received: ${fmtInr(k.receivedAmount)} • Out: ${fmtInr(k.pendingAmount)}`, icon: 'fa-indian-rupee-sign', color: '#00e676' })}
+                ${kpiCard({ title: 'Confirmed', val: fmtNum(k.confirmedSponsors), sub: `Follow-ups due: ${k.followUpsDueTodayCount} (${k.overdueFollowUpsCount} overdue)`, icon: 'fa-handshake', color: '#00e676' })}
             </div>
 
             <div class="grid-2">
@@ -216,20 +208,17 @@ window.OpsApp.modules = window.OpsApp.modules || {};
                         ${hasPerm('ops:sponsors:write') ? `<button class="btn-primary sm" onclick="window.OpsApp.openSponsorModal()"><i class="fas fa-plus"></i> Add Sponsor</button>` : ''}
                     </div>
                 </div>
-                <div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Company</th><th>Contact</th><th>Organizer</th><th>Status</th><th>Expected</th><th>Committed</th><th>Received</th><th>Actions</th></tr></thead><tbody>
+                <div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Company</th><th>Contact</th><th>Organizer</th><th>Status</th><th>Actions</th></tr></thead><tbody>
                     ${list.rows.map((s) => `<tr>
                         <td style="font-family:var(--font-mono);font-weight:700;">${esc(s.sponsor_id)}</td>
                         <td><strong>${esc(s.company_name)}</strong><div style="font-size:0.7rem;color:#64748b;">${esc(s.industry || s.location || '')}</div></td>
                         <td>${esc(s.contact_person)}<div style="font-size:0.7rem;color:#64748b;">${esc(s.email || s.phone || '')}</div></td>
                         <td>${esc(s.assigned_organizer || '-')}</td>
                         <td>${sponsorBadge(s.status)}</td>
-                        <td style="font-family:var(--font-mono);">${fmtInr(s.expected_amount)}</td>
-                        <td style="font-family:var(--font-mono);font-weight:700;">${fmtInr(s.committed_amount)}</td>
-                        <td style="font-family:var(--font-mono);color:#00e676;">${fmtInr(s.received_amount)}</td>
                         <td style="white-space:nowrap;">
                             ${hasPerm('ops:sponsors:write') ? `<button class="btn-ghost sm" onclick="window.OpsApp.openSponsorActivityModal('${esc(s.sponsor_id)}')">Activity (${s.activity_count})</button> <button class="btn-ghost sm" onclick="window.OpsApp.openSponsorModal('${esc(s.sponsor_id)}')">Edit</button>` : `<button class="btn-ghost sm" onclick="window.OpsApp.openSponsorActivityModal('${esc(s.sponsor_id)}')">View</button>`}
                         </td>
-                    </tr>`).join('') || '<tr><td colspan="9" style="text-align:center;color:#64748b;">No sponsors recorded yet.</td></tr>'}
+                    </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:#64748b;">No sponsors recorded yet.</td></tr>'}
                 </tbody></table></div>
             </div>
         `;
@@ -249,9 +238,6 @@ window.OpsApp.modules = window.OpsApp.modules || {};
                     <div class="field"><label>Industry</label><input name="industry" value="${esc(s.industry || '')}"></div>
                     <div class="field"><label>Assigned Organizer</label><input name="assigned_organizer" value="${esc(s.assigned_organizer || '')}"></div>
                     <div class="field"><label>Status</label><select name="status">${statuses.map((st) => `<option value="${esc(st)}" ${s.status === st ? 'selected' : ''}>${esc(st)}</option>`).join('')}</select></div>
-                    <div class="field"><label>Expected (INR)</label><input name="expected_amount" type="number" min="0" value="${s.expected_amount || 0}"></div>
-                    <div class="field"><label>Committed (INR)</label><input name="committed_amount" type="number" min="0" value="${s.committed_amount || 0}"></div>
-                    <div class="field"><label>Received (INR)</label><input name="received_amount" type="number" min="0" value="${s.received_amount || 0}"></div>
                 </div>
                 <div class="field"><label>Notes</label><textarea name="notes" rows="2">${esc(s.notes || '')}</textarea></div>
                 <button type="submit" class="btn-primary">Save Sponsor</button>
