@@ -6,8 +6,9 @@
  */
 
 const EVENT_INFO = Object.freeze({
-    NAME: 'XPLOITX INTERNATIONAL 2027',
-    SHORT_NAME: 'XPLOITX 2027',
+    NAME: 'XPLOITX INTERNATIONAL 2027 — 3RD EDITION',
+    SHORT_NAME: 'XPLOITX 2027 — 3rd Edition',
+    EDITION: '3rd Edition',
     HOST_INSTITUTION: 'Prathyusha Engineering College (Autonomous)',
     DEPARTMENT: 'Department of Cyber Security',
     DATES_DISPLAY: '10 - 11 February 2027',
