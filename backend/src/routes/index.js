@@ -27,6 +27,11 @@ function createRouter() {
     // DASHBOARD ENTRY POINT
     // ==========================================
     router.get(['/', '/dashboard', '/dashboard.html'], (req, res) => sendDashboardPage(res));
+    router.get('/favicon.ico', (req, res) => {
+        const iconPath = path.join(FRONTEND_DIR, 'assets/brand/Favicon.jpeg');
+        if (fs.existsSync(iconPath)) return res.sendFile(iconPath);
+        return res.status(204).end();
+    });
 
     // ==========================================
     // HEALTH & OPERATOR AUTHENTICATION (RBAC + MFA)
