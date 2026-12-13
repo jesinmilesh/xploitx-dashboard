@@ -67,6 +67,64 @@ function mapPaymentLabel(val) {
 // ==========================================
 // 1. REGISTRATION & TEAM ANALYTICS
 // ==========================================
+function isPrathyushaCollege(name) {
+    const clean = String(name || '').trim().toLowerCase();
+    if (!clean) return false;
+    return clean.includes('prathyusha') || /^p\.?\s*e\.?\s*c\.?(\b|$)/i.test(clean);
+}
+
+function buildCollegeBreakdown(records) {
+    const internalTeams = new Set();
+    let internalMembers = 0;
+    const externalTeamSet = new Set();
+    let externalMembers = 0;
+    const externalMap = new Map();
+
+    for (const rec of records) {
+        const teamKey = rec.team_id || rec.registration_id;
+        const memberList = Array.isArray(rec.members) && rec.members.length
+            ? rec.members
+            : [{ college: rec.college || '' }];
+
+        for (const m of memberList) {
+            const rawCollege = String(m.college || rec.college || '').trim();
+            if (isPrathyushaCollege(rawCollege)) {
+                internalMembers += 1;
+                internalTeams.add(teamKey);
+            } else {
+                const display = rawCollege || 'Unspecified';
+                const normKey = display.toLowerCase().replace(/\s+/g, ' ');
+                if (!externalMap.has(normKey)) {
+                    externalMap.set(normKey, { college: display, teams: new Set(), members: 0 });
+                }
+                const entry = externalMap.get(normKey);
+                entry.members += 1;
+                entry.teams.add(teamKey);
+                externalMembers += 1;
+                externalTeamSet.add(teamKey);
+            }
+        }
+    }
+
+    const externalColleges = [...externalMap.values()]
+        .map((c) => ({ college: c.college, teams: c.teams.size, members: c.members }))
+        .sort((a, b) => b.members - a.members || b.teams - a.teams || a.college.localeCompare(b.college));
+
+    return {
+        internal: {
+            college: 'Prathyusha Engineering College',
+            teams: internalTeams.size,
+            members: internalMembers
+        },
+        external: {
+            totalColleges: externalColleges.length,
+            totalTeams: externalTeamSet.size,
+            totalMembers: externalMembers,
+            colleges: externalColleges
+        }
+    };
+}
+
 async function getRegistrationAnalytics(query = {}) {
     const range = resolveDateRange({
         preset: query.preset || 'last30',
@@ -277,9 +335,12 @@ async function getRegistrationAnalytics(query = {}) {
     const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
     const totalFiltered = allRecords.length;
 
+    const collegeBreakdown = buildCollegeBreakdown([...enrichedTeams, ...enrichedIntl]);
+
     return {
         timezone: REPORTING_TIMEZONE,
         range: { preset: range.preset, startKey: range.startKey, endKey: range.endKey },
+        collegeBreakdown,
         summary: {
             today: todayStats,
             yesterday: yesterdayStats,
@@ -1623,7 +1684,8 @@ async function getOperationsOverview(query = {}, username = '') {
         },
         targets,
         notifications,
-        recentActivity
+        recentActivity,
+        collegeBreakdown: reg.collegeBreakdown
     };
 }
 

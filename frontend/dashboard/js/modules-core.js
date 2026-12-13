@@ -14,6 +14,36 @@ window.OpsApp.modules = window.OpsApp.modules || {};
         </div>`;
     }
 
+    function renderCollegeBreakdownPanel(cb) {
+        const internal = (cb && cb.internal) || { college: 'Prathyusha Engineering College', teams: 0, members: 0 };
+        const external = (cb && cb.external) || { totalColleges: 0, totalTeams: 0, totalMembers: 0, colleges: [] };
+        const extRows = external.colleges || [];
+        return `
+            <div class="section-hdr">
+                <h3>College Participation (Internal vs External)</h3>
+                <span class="badge cyan">${fmtNum(1 + extRows.length)} Colleges</span>
+            </div>
+            <div class="kpi-grid">
+                ${kpiCard({ title: 'Internal — Prathyusha (PEC)', val: `${fmtNum(internal.teams)} Teams • ${fmtNum(internal.members)} Members`, sub: 'Prathyusha Engineering College', icon: 'fa-building-columns', color: '#00e676', target: 'registrations' })}
+                ${kpiCard({ title: 'External Colleges', val: `${fmtNum(external.totalTeams)} Teams • ${fmtNum(external.totalMembers)} Members`, sub: `${fmtNum(external.totalColleges)} external institutions`, icon: 'fa-university', color: '#38bdf8', target: 'registrations' })}
+            </div>
+            <div class="panel">
+                <div class="section-hdr">
+                    <h3>External College-wise Teams &amp; Members (${fmtNum(extRows.length)})</h3>
+                    <span class="badge slate">Internal PEC: ${fmtNum(internal.teams)} Teams / ${fmtNum(internal.members)} Members</span>
+                </div>
+                <div class="table-wrap"><table class="data-table"><thead><tr><th>#</th><th>External College Name</th><th>Teams</th><th>Members</th></tr></thead><tbody>
+                    ${extRows.map((c, idx) => `<tr>
+                        <td style="font-family:var(--font-mono);color:#64748b;">${idx + 1}</td>
+                        <td><strong>${esc(c.college)}</strong></td>
+                        <td style="font-family:var(--font-mono);font-weight:700;">${fmtNum(c.teams)}</td>
+                        <td style="font-family:var(--font-mono);font-weight:700;color:#00e676;">${fmtNum(c.members)}</td>
+                    </tr>`).join('') || '<tr><td colspan="4" style="text-align:center;color:#64748b;">No external college registrations yet.</td></tr>'}
+                </tbody></table></div>
+            </div>
+        `;
+    }
+
     function sponsorBadge(st) {
         const cls = ['Confirmed', 'Amount Received'].includes(st) ? 'green'
             : ['Interested', 'Negotiation'].includes(st) ? 'cyan'
@@ -60,6 +90,8 @@ window.OpsApp.modules = window.OpsApp.modules || {};
                 <div class="panel"><div class="section-hdr"><h3>Domain Task Performance (%)</h3></div>${charts.horizontalBars((data.charts.departmentPerformance || []).slice(0, 8), { labelKey: 'department', valueKey: 'completionRate', maxOverride: 100, color: '#00e676' })}</div>
                 <div class="panel"><div class="section-hdr"><h3>Daily Operational Activity (Tasks &amp; Reports)</h3></div>${charts.barChart(data.charts.taskDailyTrend, { valueKey: 'completed', labelKey: 'date', color: '#818cf8' })}</div>
             </div>
+
+            ${renderCollegeBreakdownPanel(data.collegeBreakdown)}
         `;
     };
 
@@ -91,6 +123,8 @@ window.OpsApp.modules = window.OpsApp.modules || {};
                 <div class="panel"><h3>Weekly Comparison (Teams)</h3>${charts.barChart(data.charts.weeklyTrend, { valueKey: 'teams', labelKey: 'label', color: '#818cf8' })}</div>
                 <div class="panel"><h3>Team Size Distribution</h3>${charts.donutChart(data.charts.teamSizeDistribution.map((x) => ({ label: x.label, value: x.count })))}</div>
             </div>
+
+            ${renderCollegeBreakdownPanel(data.collegeBreakdown)}
 
             <div class="panel">
                 <div class="section-hdr">
