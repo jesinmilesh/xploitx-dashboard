@@ -10,6 +10,7 @@ const {
 const {
     encryptMessagePayload,
     decryptMessagePayload,
+    decryptAtRest,
     hashOtp,
     generateSecureOtp,
     timingSafeEqualHex
@@ -129,4 +130,19 @@ test('Data transformation pipeline encrypts fields, masks PII by role, signs pay
     assert.equal(verifyAuditLogChain(newestFirst).valid, true);
     newestFirst[1].details = 'tampered';
     assert.equal(verifyAuditLogChain(newestFirst).valid, false);
+});
+
+test('decryptAtRest decrypts v2:k1 HKDF AES-256-GCM UTR values, v1 values, and passes plaintext through', () => {
+    const nodeCrypto = require('crypto');
+    const secret = String(process.env.ENCRYPTION_MASTER_KEY || process.env.MESSAGE_ENCRYPTION_KEY || process.env.JWT_SECRET || 'dev-message-encryption-key-change-in-production').trim();
+    const key = Buffer.from(nodeCrypto.hkdfSync('sha256', Buffer.from(secret, 'utf8'), Buffer.from('xploitx-at-rest-v2', 'utf8'), Buffer.from('aes-256-gcm', 'utf8'), 32));
+    const iv = nodeCrypto.randomBytes(12);
+    const cipher = nodeCrypto.createCipheriv('aes-256-gcm', key, iv);
+    const enc = Buffer.concat([cipher.update('UTR420987654321', 'utf8'), cipher.final()]);
+    const tag = cipher.getAuthTag();
+    const v2Val = `v2:k1:${iv.toString('base64url')}:${tag.toString('base64url')}:${enc.toString('base64url')}`;
+
+    assert.equal(decryptAtRest(v2Val), 'UTR420987654321');
+    assert.equal(decryptAtRest(encryptMessagePayload('UTR111222333')), 'UTR111222333');
+    assert.equal(decryptAtRest('PLAINUTR999'), 'PLAINUTR999');
 });

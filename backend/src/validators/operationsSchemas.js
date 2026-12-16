@@ -33,6 +33,7 @@ const sponsorCreateSchema = z.object({
     first_contact_at: optionalDateStr,
     last_contact_at: optionalDateStr,
     next_follow_up_at: optionalDateStr,
+    confirmed_at: optionalDateStr,
     notes: z.string().trim().max(3000).optional().default(''),
     proposal_url: z.string().trim().max(400).optional().default('')
 });
@@ -59,6 +60,7 @@ const sponsorUpdateSchema = z.object({
     first_contact_at: optionalDateStr,
     last_contact_at: optionalDateStr,
     next_follow_up_at: optionalDateStr,
+    confirmed_at: optionalDateStr,
     notes: z.string().trim().max(3000).optional(),
     proposal_url: z.string().trim().max(400).optional()
 });

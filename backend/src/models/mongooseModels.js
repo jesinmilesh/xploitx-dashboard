@@ -282,6 +282,7 @@ const sponsorSchema = new mongoose.Schema({
     first_contact_at: Date,
     last_contact_at: Date,
     next_follow_up_at: { type: Date, index: true },
+    confirmed_at: { type: String, default: '' },
     notes: { type: String, default: '' },
     proposal_url: { type: String, default: '' },
     created_by: { type: String, default: 'SYSTEM' },

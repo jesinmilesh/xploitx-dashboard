@@ -344,6 +344,7 @@ async function initSqliteSchema(db) {
         first_contact_at DATETIME,
         last_contact_at DATETIME,
         next_follow_up_at DATETIME,
+        confirmed_at TEXT DEFAULT '',
         notes TEXT DEFAULT '',
         proposal_url TEXT DEFAULT '',
         created_by TEXT DEFAULT 'SYSTEM',
@@ -519,6 +520,7 @@ async function initSqliteSchema(db) {
         CREATE INDEX IF NOT EXISTS idx_ops_work_reports_date ON ops_daily_work_reports(report_date DESC, member_id);
         CREATE INDEX IF NOT EXISTS idx_ops_expenses_status ON ops_expenses(approval_status, expense_date DESC);
     `);
+    try { await db.run(`ALTER TABLE ops_sponsors ADD COLUMN confirmed_at TEXT DEFAULT ''`); } catch { /* column exists */ }
 }
 
 module.exports = {

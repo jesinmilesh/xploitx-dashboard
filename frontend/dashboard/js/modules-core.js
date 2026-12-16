@@ -155,7 +155,7 @@ window.OpsApp.modules = window.OpsApp.modules || {};
                         <td><span class="badge ${r.scope === 'National' ? 'green' : 'cyan'}">${esc(r.scope)}</span></td>
                         <td>${esc(r.country)}</td>
                         <td style="font-family:var(--font-mono);">${esc(r.registration_date)}</td>
-                        <td>${esc(r.payment_status)}</td>
+                        <td>${esc(r.payment_status)}${r.transaction_id ? `<div style="font-size:0.7rem;color:#64748b;font-family:var(--font-mono);">UTR: ${esc(r.transaction_id)}</div>` : ''}</td>
                         <td><span class="badge ${r.verification_status === 'Approved' ? 'green' : r.verification_status === 'Rejected' ? 'rose' : 'amber'}">${esc(r.verification_status)}</span></td>
                     </tr>`).join('') || '<tr><td colspan="10" style="text-align:center;color:#64748b;">No records found.</td></tr>'}
                 </tbody></table></div>
@@ -187,7 +187,7 @@ window.OpsApp.modules = window.OpsApp.modules || {};
                         <td>${esc(t.college || (t.members && t.members[0] && t.members[0].college) || '-')}</td>
                         <td style="font-family:var(--font-mono);">${t.member_count}</td>
                         <td><span class="badge ${t.scope === 'National' ? 'green' : 'cyan'}">${esc(t.scope)}</span></td>
-                        <td>${esc(t.payment_status)}</td>
+                        <td>${esc(t.payment_status)}${t.transaction_id ? `<div style="font-size:0.7rem;color:#64748b;font-family:var(--font-mono);">UTR: ${esc(t.transaction_id)}</div>` : ''}</td>
                         <td><span class="badge ${t.verification_status === 'Approved' ? 'green' : 'amber'}">${esc(t.verification_status)}</span></td>
                         <td><button class="btn-ghost sm" onclick="window.OpsApp.inspectTeam('${esc(t.team_id)}')">View Roster</button></td>
                     </tr>`).join('') || '<tr><td colspan="9" style="text-align:center;color:#64748b;">No team registrations yet.</td></tr>'}
@@ -221,7 +221,8 @@ window.OpsApp.modules = window.OpsApp.modules || {};
                 ${kpiCard({ title: 'Unique Sponsors', val: fmtNum(k.totalSponsorsInDb), sub: `Contacted today: ${k.contactedToday}`, icon: 'fa-building', color: '#818cf8' })}
                 ${kpiCard({ title: 'Activities Today', val: fmtNum(k.activitiesToday), sub: `Total interactions: ${k.totalOutreachActivities}`, icon: 'fa-phone-volume', color: '#38bdf8' })}
                 ${kpiCard({ title: 'Interested / Neg', val: `${k.interestedSponsors} / ${k.negotiationSponsors}`, sub: `Proposals sent: ${k.proposalsSent}`, icon: 'fa-fire', color: '#f59e0b' })}
-                ${kpiCard({ title: 'Confirmed', val: fmtNum(k.confirmedSponsors), sub: `Follow-ups due: ${k.followUpsDueTodayCount} (${k.overdueFollowUpsCount} overdue)`, icon: 'fa-handshake', color: '#00e676' })}
+                ${kpiCard({ title: 'Confirmed / Paid', val: `${k.confirmedSponsors} / ${k.paidSponsors}`, sub: `Follow-ups due: ${k.followUpsDueTodayCount} (${k.overdueFollowUpsCount} overdue)`, icon: 'fa-handshake', color: '#00e676' })}
+                ${kpiCard({ title: 'Amount Received', val: fmtInr(k.receivedAmount), sub: `Committed: ${fmtInr(k.committedAmount)}`, icon: 'fa-indian-rupee-sign', color: '#00e676' })}
             </div>
 
             <div class="grid-2">
@@ -244,17 +245,19 @@ window.OpsApp.modules = window.OpsApp.modules || {};
                         ${hasPerm('ops:sponsors:write') ? `<button class="btn-primary sm" onclick="window.OpsApp.openSponsorModal()"><i class="fas fa-plus"></i> Add Sponsor</button>` : ''}
                     </div>
                 </div>
-                <div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Company</th><th>Contact</th><th>Organizer</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+                <div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Company</th><th>Contact</th><th>Sponsor Type</th><th>Confirmed Date</th><th>Received</th><th>Status</th><th>Actions</th></tr></thead><tbody>
                     ${list.rows.map((s) => `<tr>
                         <td style="font-family:var(--font-mono);font-weight:700;">${esc(s.sponsor_id)}</td>
                         <td><strong>${esc(s.company_name)}</strong><div style="font-size:0.7rem;color:#64748b;">${esc(s.industry || s.location || '')}</div></td>
                         <td>${esc(s.contact_person)}<div style="font-size:0.7rem;color:#64748b;">${esc(s.email || s.phone || '')}</div></td>
-                        <td>${esc(s.assigned_organizer || '-')}</td>
+                        <td><span class="badge cyan">${esc(s.sponsorship_category || 'Monetary')}</span>${s.notes ? `<div style="font-size:0.7rem;color:#64748b;">${esc(s.notes)}</div>` : ''}</td>
+                        <td style="font-family:var(--font-mono);">${esc(s.confirmed_at || '—')}</td>
+                        <td style="font-family:var(--font-mono);font-weight:700;color:#00e676;">${fmtInr(s.received_amount)}</td>
                         <td>${sponsorBadge(s.status)}</td>
                         <td style="white-space:nowrap;">
                             ${hasPerm('ops:sponsors:write') ? `<button class="btn-ghost sm" onclick="window.OpsApp.openSponsorActivityModal('${esc(s.sponsor_id)}')">Activity (${s.activity_count})</button> <button class="btn-ghost sm" onclick="window.OpsApp.openSponsorModal('${esc(s.sponsor_id)}')">Edit</button>` : `<button class="btn-ghost sm" onclick="window.OpsApp.openSponsorActivityModal('${esc(s.sponsor_id)}')">View</button>`}
                         </td>
-                    </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:#64748b;">No sponsors recorded yet.</td></tr>'}
+                    </tr>`).join('') || '<tr><td colspan="8" style="text-align:center;color:#64748b;">No sponsors recorded yet.</td></tr>'}
                 </tbody></table></div>
             </div>
         `;
@@ -264,18 +267,24 @@ window.OpsApp.modules = window.OpsApp.modules || {};
         let s = {};
         if (sponsorId) s = (await api(`/sponsors/${sponsorId}`)).sponsor || {};
         const statuses = ['Not Contacted','Contacted','Proposal Sent','Follow-up Required','Interested','Negotiation','Confirmed','Amount Received','Rejected','Not Interested','No Response','On Hold'];
+        const categories = ['Monetary','Certificate','In-Kind / Swag','Monetary & Certificate','General'];
+        const curCat = s.sponsorship_category || 'Monetary';
         window.OpsApp.openModal(sponsorId ? `Edit Sponsor (${sponsorId})` : 'Add Sponsor', `
             <form onsubmit="window.OpsApp.saveSponsor(event, '${esc(sponsorId || '')}')" class="auth-form">
                 <div class="form-grid">
                     <div class="field"><label>Company Name *</label><input name="company_name" required value="${esc(s.company_name || '')}"></div>
                     <div class="field"><label>Contact Person *</label><input name="contact_person" required value="${esc(s.contact_person || '')}"></div>
+                    <div class="field"><label>Sponsor Type (Amount / Certificate)</label><select name="sponsorship_category">${categories.map((c) => `<option value="${esc(c)}" ${curCat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+                    <div class="field"><label>Status</label><select name="status">${statuses.map((st) => `<option value="${esc(st)}" ${s.status === st ? 'selected' : ''}>${esc(st)}</option>`).join('')}</select></div>
+                    <div class="field"><label>Amount Received (INR)</label><input name="received_amount" type="number" min="0" value="${s.received_amount || 0}"></div>
+                    <div class="field"><label>Committed Amount (INR)</label><input name="committed_amount" type="number" min="0" value="${s.committed_amount || 0}"></div>
+                    <div class="field"><label>Confirmed Date</label><input name="confirmed_at" type="date" value="${esc(s.confirmed_at || '')}"></div>
                     <div class="field"><label>Email</label><input name="email" type="email" value="${esc(s.email || '')}"></div>
                     <div class="field"><label>Phone</label><input name="phone" value="${esc(s.phone || '')}"></div>
                     <div class="field"><label>Industry</label><input name="industry" value="${esc(s.industry || '')}"></div>
                     <div class="field"><label>Assigned Organizer</label><input name="assigned_organizer" value="${esc(s.assigned_organizer || '')}"></div>
-                    <div class="field"><label>Status</label><select name="status">${statuses.map((st) => `<option value="${esc(st)}" ${s.status === st ? 'selected' : ''}>${esc(st)}</option>`).join('')}</select></div>
                 </div>
-                <div class="field"><label>Notes</label><textarea name="notes" rows="2">${esc(s.notes || '')}</textarea></div>
+                <div class="field"><label>Certificate / Sponsorship Details &amp; Notes</label><textarea name="notes" rows="2" placeholder="e.g. Sponsored 200 Certificates + Swags / Amount details">${esc(s.notes || '')}</textarea></div>
                 <button type="submit" class="btn-primary">Save Sponsor</button>
             </form>
         `);

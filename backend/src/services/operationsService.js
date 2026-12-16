@@ -1,6 +1,7 @@
 'use strict';
 
 const { isDbMongo, getSqliteDb } = require('../config/database');
+const { decryptAtRest } = require('../security/crypto');
 const {
     REPORTING_TIMEZONE,
     NATIONAL_PACKAGE_PRICING,
@@ -185,7 +186,7 @@ async function getRegistrationAnalytics(query = {}) {
             per_member_fee_inr: intl ? 0 : 250,
             calculated_fee_inr: calculatedFee,
             amount_inr: effectiveFee,
-            transaction_id: t.transaction_id || '',
+            transaction_id: decryptAtRest(t.transaction_id || ''),
             verified_by: t.verified_by || '',
             verified_at: t.verified_at || null
         };
@@ -470,6 +471,9 @@ async function createSponsor(data, actor) {
     const lastContact = parseDbDate(data.last_contact_at) || (isContacted ? now : null);
     const nextFollowUp = parseDbDate(data.next_follow_up_at);
 
+    const isConfirmed = ['Confirmed', 'Amount Received'].includes(data.status);
+    const confirmedAt = data.confirmed_at ? String(data.confirmed_at).slice(0, 10) : (isConfirmed ? getIstDateKey(now) : '');
+
     const record = {
         sponsor_id: sponsorId,
         company_name: data.company_name.trim(),
@@ -495,6 +499,7 @@ async function createSponsor(data, actor) {
         first_contact_at: firstContact,
         last_contact_at: lastContact,
         next_follow_up_at: nextFollowUp,
+        confirmed_at: confirmedAt,
         notes: data.notes || '',
         proposal_url: data.proposal_url || '',
         created_by: actor,
@@ -511,8 +516,8 @@ async function createSponsor(data, actor) {
                 email, email_lower, phone, industry, location, country, sponsorship_category,
                 expected_amount, negotiated_amount, committed_amount, received_amount, status,
                 communication_method, assigned_organizer, contacted_by, first_contact_at, last_contact_at,
-                next_follow_up_at, notes, proposal_url, created_by, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                next_follow_up_at, confirmed_at, notes, proposal_url, created_by, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 record.sponsor_id, record.company_name, record.company_name_lower, record.website,
                 record.contact_person, record.designation, record.email, record.email_lower,
@@ -522,7 +527,7 @@ async function createSponsor(data, actor) {
                 firstContact ? firstContact.toISOString() : null,
                 lastContact ? lastContact.toISOString() : null,
                 nextFollowUp ? nextFollowUp.toISOString() : null,
-                record.notes, record.proposal_url, record.created_by,
+                record.confirmed_at, record.notes, record.proposal_url, record.created_by,
                 now.toISOString(), now.toISOString()
             ]
         );
@@ -607,11 +612,15 @@ async function updateSponsor(sponsorId, updates) {
         first_contact_at: updates.first_contact_at !== undefined ? parseDbDate(updates.first_contact_at) : parseDbDate(existing.first_contact_at),
         last_contact_at: updates.last_contact_at !== undefined ? parseDbDate(updates.last_contact_at) : parseDbDate(existing.last_contact_at),
         next_follow_up_at: updates.next_follow_up_at !== undefined ? parseDbDate(updates.next_follow_up_at) : parseDbDate(existing.next_follow_up_at),
+        confirmed_at: updates.confirmed_at !== undefined ? String(updates.confirmed_at || '').slice(0, 10) : (existing.confirmed_at || ''),
         notes: updates.notes !== undefined ? updates.notes : existing.notes,
         proposal_url: updates.proposal_url !== undefined ? updates.proposal_url : existing.proposal_url,
         updated_at: now
     };
     if (!merged.first_contact_at && merged.status !== 'Not Contacted') merged.first_contact_at = now;
+    if (!merged.confirmed_at && ['Confirmed', 'Amount Received'].includes(merged.status)) {
+        merged.confirmed_at = getIstDateKey(now);
+    }
 
     if (isDbMongo()) {
         await Sponsor.updateOne({ sponsor_id: sponsorId }, { $set: merged });
@@ -622,7 +631,7 @@ async function updateSponsor(sponsorId, updates) {
                 email=?, email_lower=?, phone=?, industry=?, location=?, country=?, sponsorship_category=?,
                 expected_amount=?, negotiated_amount=?, committed_amount=?, received_amount=?, status=?,
                 communication_method=?, assigned_organizer=?, contacted_by=?, first_contact_at=?,
-                last_contact_at=?, next_follow_up_at=?, notes=?, proposal_url=?, updated_at=?
+                last_contact_at=?, next_follow_up_at=?, confirmed_at=?, notes=?, proposal_url=?, updated_at=?
              WHERE sponsor_id=?`,
             [
                 merged.company_name, merged.company_name_lower, merged.website, merged.contact_person, merged.designation,
@@ -633,7 +642,7 @@ async function updateSponsor(sponsorId, updates) {
                 merged.first_contact_at ? merged.first_contact_at.toISOString() : null,
                 merged.last_contact_at ? merged.last_contact_at.toISOString() : null,
                 merged.next_follow_up_at ? merged.next_follow_up_at.toISOString() : null,
-                merged.notes, merged.proposal_url, now.toISOString(), sponsorId
+                merged.confirmed_at || '', merged.notes, merged.proposal_url, now.toISOString(), sponsorId
             ]
         );
     }
