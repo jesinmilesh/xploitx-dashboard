@@ -258,6 +258,191 @@ window.OpsApp.modules = window.OpsApp.modules || {};
     };
 
     // ==========================================
+    // 9. FINANCIAL OVERVIEW & SHOP EXPENSE PROOF
+    // ==========================================
+    window.OpsApp.modules.financials = async function (root) {
+        const data = await api(`/financials?${dateQuery().toString()}`);
+        const k = data.kpis;
+        const rf = data.registrationFinancials || { teams: [] };
+        const ch = data.charts || {};
+        window.OpsApp._expenseDocs = {};
+        (data.expenses || []).forEach((ex) => {
+            if (ex.supporting_doc) window.OpsApp._expenseDocs[ex.expense_id] = ex.supporting_doc;
+        });
+
+        root.innerHTML = `
+            <div class="kpi-grid">
+                <div class="kpi-card"><div class="kpi-top">Registration Income (Verified)</div><div class="kpi-val" style="color:#00e676;">${fmtInr(k.verifiedRegistrationIncome)}</div><div class="kpi-sub">${rf.verifiedTeamsCount || 0} teams • ${rf.totalPayingParticipants || 0} members (₹250/head)</div></div>
+                <div class="kpi-card"><div class="kpi-top">Pending Registration Income</div><div class="kpi-val" style="color:#f59e0b;">${fmtInr(k.pendingRegistrationIncome)}</div><div class="kpi-sub">${rf.pendingTeamsCount || 0} teams • ${rf.pendingParticipants || 0} members awaiting verify</div></div>
+                <div class="kpi-card"><div class="kpi-top">Expected Registration Total</div><div class="kpi-val">${fmtInr(k.totalExpectedRegistrationIncome)}</div><div class="kpi-sub">Rejected: ${fmtInr(k.rejectedRegistrationAmount)} (${rf.rejectedTeamsCount || 0} teams)</div></div>
+                <div class="kpi-card"><div class="kpi-top">Total Expenses Spent</div><div class="kpi-val" style="color:#f43f5e;">${fmtInr(k.totalRecordedExpenses)}</div><div class="kpi-sub">${k.approvedExpensesCount || 0} verified bills • ${k.pendingExpenseApprovals || 0} pending</div></div>
+                <div class="kpi-card"><div class="kpi-top">Net Recorded Balance</div><div class="kpi-val" style="color:#38bdf8;">${fmtInr(k.netRecordedBalance)}</div><div class="kpi-sub">Reg Income + Sponsor Recv − Expenses</div></div>
+            </div>
+
+            <div class="grid-2">
+                <div class="panel"><div class="section-hdr"><h3>Daily Amount Spent (INR)</h3></div>${charts.barChart(ch.dailySpend || [], { valueKey: 'amount', labelKey: 'date', color: '#f43f5e' })}</div>
+                <div class="panel"><div class="section-hdr"><h3>Monthly Amount Spent (INR)</h3></div>${charts.barChart(ch.monthlySpend || [], { valueKey: 'amount', labelKey: 'month', color: '#f59e0b' })}</div>
+                <div class="panel"><div class="section-hdr"><h3>Spend by Category (INR)</h3></div>${charts.donutChart((ch.expenseByCategory || []).map((c) => ({ label: c.label, value: c.amount })))}</div>
+                <div class="panel"><div class="section-hdr"><h3>Income vs Expenses (INR)</h3></div>${charts.horizontalBars(ch.incomeVsExpense || [], { labelKey: 'label', valueKey: 'value', color: '#00e676' })}</div>
+            </div>
+
+            <div class="panel">
+                <div class="section-hdr">
+                    <h3>Shop Purchases &amp; Expense Ledger (${(data.expenses || []).length})</h3>
+                    ${hasPerm('ops:financials:write') ? `<button class="btn-primary sm" onclick="window.OpsApp.openExpenseModal()"><i class="fas fa-plus"></i> Add Shop Purchase / Expense</button>` : ''}
+                </div>
+                <div class="table-wrap"><table class="data-table"><thead><tr><th>ID</th><th>Date</th><th>Item / Thing Name</th><th>Category</th><th>Domain</th><th>Amount</th><th>Bill Proof</th><th>Status</th><th>Action</th></tr></thead><tbody>
+                    ${(data.expenses || []).map((ex) => `<tr>
+                        <td style="font-family:var(--font-mono);font-weight:700;">${esc(ex.expense_id)}</td>
+                        <td style="font-family:var(--font-mono);">${esc(ex.expense_date)}</td>
+                        <td><strong>${esc(ex.description)}</strong>${ex.notes ? `<div style="font-size:0.7rem;color:#64748b;">${esc(ex.notes)}</div>` : ''}</td>
+                        <td>${esc(ex.category)}</td>
+                        <td>${esc(ex.department)}</td>
+                        <td style="font-family:var(--font-mono);font-weight:800;color:#f43f5e;">${fmtInr(ex.amount)}</td>
+                        <td>${ex.supporting_doc ? `<button class="btn-ghost sm" onclick="window.OpsApp.viewExpenseBill('${esc(ex.expense_id)}','${esc(ex.description)}')"><i class="fas fa-image"></i> View Bill</button>` : '<span style="color:#64748b;font-size:0.75rem;">No bill</span>'}</td>
+                        <td><span class="badge ${ex.approval_status === 'APPROVED' ? 'green' : ex.approval_status === 'REJECTED' ? 'rose' : 'amber'}">${esc(ex.approval_status)}</span></td>
+                        <td>${ex.approval_status === 'PENDING' && hasPerm('ops:expenses:approve') ? `<button class="btn-ghost sm" onclick="window.OpsApp.approveExpense('${esc(ex.expense_id)}')">Approve</button>` : '-'}</td>
+                    </tr>`).join('') || '<tr><td colspan="9" style="text-align:center;color:#64748b;">No expenses recorded yet. Click "Add Shop Purchase / Expense" to upload a bill.</td></tr>'}
+                </tbody></table></div>
+            </div>
+
+            <div class="panel">
+                <div class="section-hdr">
+                    <h3>Registration Fee Calculation Breakdown (₹250 / Member)</h3>
+                    <span class="badge cyan">${(rf.teams || []).length} teams</span>
+                </div>
+                <div class="table-wrap"><table class="data-table"><thead><tr><th>Team ID</th><th>Team Name</th><th>Leader</th><th>Members</th><th>Fee Calculation</th><th>Total Fee</th><th>UTR / Txn ID</th><th>Payment Status</th></tr></thead><tbody>
+                    ${(rf.teams || []).map((t) => `<tr>
+                        <td style="font-family:var(--font-mono);font-weight:700;">${esc(t.team_id)}</td>
+                        <td><strong>${esc(t.team_name)}</strong><div style="font-size:0.7rem;color:#64748b;">${esc(t.scope)} • ${esc(t.registration_date)}</div></td>
+                        <td>${esc(t.leader_name)}<div style="font-size:0.7rem;color:#64748b;">${esc(t.leader_email)}</div></td>
+                        <td style="font-family:var(--font-mono);font-weight:700;">${t.member_count}</td>
+                        <td style="font-family:var(--font-mono);color:#475569;">${t.scope === 'International' ? 'Online (Free)' : `${t.member_count} × ₹250`}</td>
+                        <td style="font-family:var(--font-mono);font-weight:800;">${fmtInr(t.amount_inr)}</td>
+                        <td style="font-family:var(--font-mono);font-size:0.72rem;">${esc(t.transaction_id || '-')}</td>
+                        <td><span class="badge ${t.payment_verified === 1 ? 'green' : t.payment_verified === -1 ? 'rose' : 'amber'}">${esc(t.payment_status)}</span></td>
+                    </tr>`).join('') || '<tr><td colspan="8" style="text-align:center;color:#64748b;">No team registrations found.</td></tr>'}
+                </tbody></table></div>
+            </div>
+        `;
+    };
+
+    window.OpsApp.viewExpenseBill = function (expenseId, title) {
+        const src = (window.OpsApp._expenseDocs && window.OpsApp._expenseDocs[expenseId]) || '';
+        if (!src) return;
+        window.OpsApp.openModal(`Bill Proof — ${title || expenseId}`, `
+            <div style="display:flex;flex-direction:column;gap:0.75rem;align-items:center;">
+                <img src="${esc(src)}" alt="Bill Proof" style="max-width:100%;max-height:68vh;border-radius:8px;border:1px solid rgba(148,163,184,0.3);object-fit:contain;">
+            </div>
+        `);
+    };
+
+    window.OpsApp.openExpenseModal = function () {
+        window.OpsApp.openModal('Record Shop Purchase / Expense', `
+            <form onsubmit="window.OpsApp.saveExpense(event)" class="auth-form">
+                <div class="field">
+                    <label>Thing / Item Name *</label>
+                    <input name="description" required placeholder="e.g. Ethernet Cables, Banners, Water Bottles">
+                </div>
+                <div class="form-grid">
+                    <div class="field">
+                        <label>Amount Spent (INR) *</label>
+                        <input name="amount" type="number" min="1" step="0.01" required placeholder="e.g. 1250">
+                    </div>
+                    <div class="field">
+                        <label>Date *</label>
+                        <input name="expense_date" type="date" required value="${todayIst()}">
+                    </div>
+                    <div class="field">
+                        <label>Category *</label>
+                        <select name="category">
+                            <option value="Shop Purchase">Shop Purchase</option>
+                            <option value="Printing & Stationery">Printing &amp; Stationery</option>
+                            <option value="Logistics & Supplies">Logistics &amp; Supplies</option>
+                            <option value="Food & Refreshments">Food &amp; Refreshments</option>
+                            <option value="Venue & Setup">Venue &amp; Setup</option>
+                            <option value="Technical & Cloud">Technical &amp; Cloud</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Domain *</label>
+                        <select name="department">
+                            <option value="Design">Design</option>
+                            <option value="Marketing">Marketing</option>
+                            <option value="Outreach">Outreach</option>
+                            <option value="Registration">Registration</option>
+                            <option value="Sponsorship">Sponsorship</option>
+                            <option value="Technical">Technical</option>
+                            <option value="Video Editing">Video Editing</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="field">
+                    <label>Upload Bill Proof (Image: PNG, JPG, WEBP) *</label>
+                    <input id="expense-bill-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" required onchange="window.OpsApp.previewExpenseBill(this)">
+                    <input id="expense-bill-data" name="supporting_doc" type="hidden">
+                    <img id="expense-bill-preview" class="hidden" alt="Bill Preview" style="margin-top:0.5rem;max-height:140px;border-radius:6px;border:1px solid rgba(148,163,184,0.3);object-fit:contain;">
+                </div>
+                <div class="field">
+                    <label>Shop / Additional Notes</label>
+                    <input name="notes" placeholder="Optional shop name or bill number">
+                </div>
+                <button type="submit" class="btn-primary">Save Expense &amp; Add to Total</button>
+            </form>
+        `);
+    };
+
+    window.OpsApp.previewExpenseBill = function (input) {
+        const file = input && input.files && input.files[0];
+        const hidden = document.getElementById('expense-bill-data');
+        const preview = document.getElementById('expense-bill-preview');
+        if (!file) {
+            if (hidden) hidden.value = '';
+            if (preview) preview.classList.add('hidden');
+            return;
+        }
+        if (!file.type.startsWith('image/')) {
+            alert('Please select a valid image file (PNG, JPG, WEBP, GIF).');
+            input.value = '';
+            return;
+        }
+        if (file.size > 4 * 1024 * 1024) {
+            alert('Image size must be under 4 MB.');
+            input.value = '';
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            if (hidden) hidden.value = String(reader.result || '');
+            if (preview) {
+                preview.src = String(reader.result || '');
+                preview.classList.remove('hidden');
+            }
+        };
+        reader.readAsDataURL(file);
+    };
+
+    window.OpsApp.saveExpense = async function (e) {
+        e.preventDefault();
+        const payload = Object.fromEntries(new FormData(e.target).entries());
+        if (!payload.supporting_doc) {
+            alert('Please upload the bill proof image.');
+            return;
+        }
+        try {
+            await api('/expenses', { method: 'POST', body: payload });
+            window.OpsApp.closeModal();
+            window.OpsApp.reload();
+        } catch (err) { alert(err.message); }
+    };
+
+    window.OpsApp.approveExpense = async function (id) {
+        await api(`/expenses/${id}`, { method: 'PATCH', body: { approval_status: 'APPROVED' } });
+        window.OpsApp.reload();
+    };
+
+    // ==========================================
     // 10. ATTENDANCE & ACTIVITY
     // ==========================================
     window.OpsApp.modules.attendance = async function (root) {
@@ -314,7 +499,8 @@ window.OpsApp.modules = window.OpsApp.modules || {};
             ['registrations', 'Registration & Participant Report', 'Daily, national, and international registration metrics'],
             ['sponsors', 'Sponsorship Pipeline Report', 'Unique sponsors, outreach & conversion status'],
             ['tasks', 'Organizer & Task Work Report', 'Domain progress, task completion, and pending items'],
-            ['work-reports', 'Daily Work Submissions Report', 'Organizer daily logs, blockers, and hours']
+            ['work-reports', 'Daily Work Submissions Report', 'Organizer daily logs, blockers, and hours'],
+            ['financials', 'Financial & Expense Ledger', 'Registration income, shop expenses, bill proofs & net balance']
         ];
         root.innerHTML = `
             <div class="grid-3">

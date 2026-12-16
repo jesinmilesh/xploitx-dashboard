@@ -3,7 +3,7 @@
 const { ROLES } = require('../../../shared/constants');
 const { isDbMongo, getSqliteDb } = require('../config/database');
 const { logActivity } = require('../utils/logger');
-const { streamBrandedPdf } = require('../utils/pdfReportBuilder');
+const { streamBrandedPdf, formatInr } = require('../utils/pdfReportBuilder');
 const { extractClientIp } = require('../middleware/rateLimiters');
 const { transformRecordForRole, transformDatasetForRole, signPayloadIntegrity } = require('../security/dataTransform');
 const opsService = require('../services/operationsService');
@@ -650,6 +650,43 @@ async function exportReport(req, res) {
                 });
             }
 
+            if (type === 'financials') {
+                const fin = await opsService.getFinancialOverview(req.query);
+                const s = fin.kpis || {};
+                await logActivity('OPS REPORT EXPORTED', `Exported PDF (${type})`, { actor, actorRole, ip });
+                return streamBrandedPdf(res, {
+                    filename: `XPLOITX-2027-financials-report.pdf`,
+                    title: 'FINANCIAL & EXPENSE LEDGER REPORT',
+                    actor,
+                    actorRole,
+                    kpis: [
+                        { label: 'Registration Rev', value: formatInr(s.verifiedRegistrationIncome || 0) },
+                        { label: 'Sponsor Received', value: formatInr(s.totalReceivedSponsorship || 0) },
+                        { label: 'Total Expenses', value: formatInr(s.totalRecordedExpenses || 0) },
+                        { label: 'Net Balance', value: formatInr(s.netRecordedBalance || 0) }
+                    ],
+                    columns: [
+                        { label: 'Expense ID', width: 62 },
+                        { label: 'Date', width: 58 },
+                        { label: 'Category', width: 72 },
+                        { label: 'Item / Thing Name', width: 138 },
+                        { label: 'Domain', width: 70 },
+                        { label: 'Amount', width: 62, align: 'right' },
+                        { label: 'Status', width: 58 }
+                    ],
+                    rows: (fin.expenses || []).map((e) => [
+                        e.expense_id,
+                        e.expense_date,
+                        e.category,
+                        e.description,
+                        e.department,
+                        formatInr(e.amount),
+                        `${e.payment_status} / ${e.approval_status}`
+                    ]),
+                    emptyMessage: 'No expenses recorded yet.'
+                });
+            }
+
             return res.status(400).json({ error: 'Unsupported PDF report export type.' });
         }
 
@@ -702,8 +739,13 @@ async function exportReport(req, res) {
             const data = await opsService.listWorkReports({ ...req.query, limit: 10000, page: 1 });
             csv = opsService.buildCsvDocument({
                 headers: ['Report ID', 'Date', 'Organizer', 'Domain', 'Completed Work', 'Blockers', 'Hours', 'Review Status'],
-                rows: data.rows.map((r) => [r.report_id, r.report_date, r.member_name, r.department, r.completed_work, r.blockers, r.time_spent_hours, r.review_status]),
-                metadata: { exportedBy: actor }
+                rows: data.rows.map((r) => [r.report_id, r.report_date, r.member_name, r.department, r.completed_work, r.blockers, r.time_spent_hours, r.review_status])
+            });
+        } else if (type === 'financials') {
+            const fin = await opsService.getFinancialOverview(req.query);
+            csv = opsService.buildCsvDocument({
+                headers: ['Expense ID', 'Date', 'Category', 'Item / Thing Name', 'Domain', 'Amount (INR)', 'Bill Proof Uploaded', 'Payment Status', 'Approval Status'],
+                rows: (fin.expenses || []).map((e) => [e.expense_id, e.expense_date, e.category, e.description, e.department, Number(e.amount || 0), e.supporting_doc ? 'YES' : 'NO', e.payment_status, e.approval_status])
             });
         } else {
             return res.status(400).json({ error: 'Unsupported report export type.' });

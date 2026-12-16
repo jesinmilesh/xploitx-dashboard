@@ -208,26 +208,31 @@ const preparationMilestoneUpdateSchema = z.object({
     notes: z.string().trim().max(1000).optional()
 });
 
+const supportingDocSchema = z.string().trim().max(5500000, 'Bill proof image is too large (max 4MB).')
+    .refine((v) => !v || /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(v) || /^https?:\/\//i.test(v), {
+        message: 'Bill proof must be a valid image (PNG, JPG, WEBP, GIF) or HTTP(S) link.'
+    });
+
 const expenseCreateSchema = z.object({
     category: z.string().trim().min(2).max(80),
-    description: z.string().trim().min(3).max(500),
+    description: z.string().trim().min(2, 'Item / thing name is required.').max(500),
     amount: z.coerce.number().positive('Amount must be positive').max(100000000),
     expense_date: dateKeySchema,
     department: z.string().trim().min(2).max(80),
     payment_status: z.enum(['PAID', 'UNPAID', 'REIMBURSED']).optional().default('UNPAID'),
-    supporting_doc: z.string().trim().max(400).optional().default(''),
+    supporting_doc: supportingDocSchema.optional().default(''),
     notes: z.string().trim().max(1000).optional().default('')
 });
 
 const expenseUpdateSchema = z.object({
     category: z.string().trim().min(2).max(80).optional(),
-    description: z.string().trim().min(3).max(500).optional(),
+    description: z.string().trim().min(2).max(500).optional(),
     amount: z.coerce.number().positive().max(100000000).optional(),
     expense_date: dateKeySchema.optional(),
     department: z.string().trim().min(2).max(80).optional(),
     payment_status: z.enum(['PAID', 'UNPAID', 'REIMBURSED']).optional(),
     approval_status: z.enum(['PENDING', 'APPROVED', 'REJECTED']).optional(),
-    supporting_doc: z.string().trim().max(400).optional(),
+    supporting_doc: supportingDocSchema.optional(),
     notes: z.string().trim().max(1000).optional()
 });
 

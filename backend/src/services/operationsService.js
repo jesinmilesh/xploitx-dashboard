@@ -1425,20 +1425,23 @@ async function listExpenses(query = {}) {
 async function createExpense(data, actor) {
     const expenseId = await nextSequenceId('ops_expense', 'EXP');
     const now = new Date();
+    const hasProof = Boolean(data.supporting_doc && String(data.supporting_doc).trim());
     const record = {
         expense_id: expenseId, category: data.category, description: data.description, amount: Number(data.amount),
         expense_date: data.expense_date, department: data.department, recorded_by: actor,
-        payment_status: data.payment_status || 'UNPAID', approval_status: 'PENDING',
-        approved_by: '', approved_at: null, supporting_doc: data.supporting_doc || '', notes: data.notes || '',
+        payment_status: hasProof ? (data.payment_status === 'REIMBURSED' ? 'REIMBURSED' : 'PAID') : (data.payment_status || 'UNPAID'),
+        approval_status: hasProof ? 'APPROVED' : 'PENDING',
+        approved_by: hasProof ? actor : '', approved_at: hasProof ? now : null,
+        supporting_doc: data.supporting_doc || '', notes: data.notes || '',
         created_at: now, updated_at: now
     };
     if (isDbMongo()) {
         await Expense.create(record);
     } else {
         await getSqliteDb().run(
-            `INSERT INTO ops_expenses (expense_id, category, description, amount, expense_date, department, recorded_by, payment_status, approval_status, supporting_doc, notes, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [record.expense_id, record.category, record.description, record.amount, record.expense_date, record.department, record.recorded_by, record.payment_status, record.approval_status, record.supporting_doc, record.notes, now.toISOString(), now.toISOString()]
+            `INSERT INTO ops_expenses (expense_id, category, description, amount, expense_date, department, recorded_by, payment_status, approval_status, approved_by, approved_at, supporting_doc, notes, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [record.expense_id, record.category, record.description, record.amount, record.expense_date, record.department, record.recorded_by, record.payment_status, record.approval_status, record.approved_by, record.approved_at ? record.approved_at.toISOString() : null, record.supporting_doc, record.notes, now.toISOString(), now.toISOString()]
         );
     }
     return record;
@@ -1493,8 +1496,28 @@ async function getFinancialOverview(query = {}) {
     const pendingParticipants = pendingTeams.reduce((acc, r) => acc + Number(r.member_count || 0), 0);
 
     const byCategory = new Map();
-    for (const e of expenses) {
+    for (const e of approvedExpenses) {
         byCategory.set(e.category, (byCategory.get(e.category) || 0) + Number(e.amount || 0));
+    }
+
+    const range = resolveDateRange({ preset: query.preset || 'last30', startDate: query.startDate, endDate: query.endDate });
+    const dailySpend = enumerateIstDateKeys(range.startKey, range.endKey, 90).map((dk) => ({
+        date: dk,
+        amount: approvedExpenses
+            .filter((e) => e.expense_date === dk)
+            .reduce((sum, e) => sum + Number(e.amount || 0), 0)
+    }));
+
+    const todayKey = getIstDateKey(new Date());
+    const [curYear, curMonth] = todayKey.split('-').map(Number);
+    const monthlySpend = [];
+    for (let m = 5; m >= 0; m--) {
+        const dt = new Date(Date.UTC(curYear, curMonth - 1 - m, 1));
+        const ym = dt.toISOString().slice(0, 7);
+        const amount = approvedExpenses
+            .filter((e) => String(e.expense_date || '').startsWith(ym))
+            .reduce((sum, e) => sum + Number(e.amount || 0), 0);
+        monthlySpend.push({ month: ym, amount });
     }
 
     return {
@@ -1507,6 +1530,7 @@ async function getFinancialOverview(query = {}) {
             rejectedRegistrationAmount: rejectedRegAmount,
             totalExpectedRegistrationIncome: totalExpectedRegIncome,
             totalRecordedExpenses: totalExpenses,
+            approvedExpensesCount: approvedExpenses.length,
             pendingExpenseApprovals: pendingExpenses.length,
             netRecordedBalance: spon.kpis.receivedAmount + verifiedRegIncome - totalExpenses
         },
@@ -1525,7 +1549,15 @@ async function getFinancialOverview(query = {}) {
         },
         expenses,
         charts: {
-            expenseByCategory: Array.from(byCategory.entries()).map(([label, amount]) => ({ label, amount })),
+            dailySpend,
+            monthlySpend,
+            expenseByCategory: Array.from(byCategory.entries()).map(([label, amount]) => ({ label, value: amount, amount })),
+            incomeVsExpense: [
+                { label: 'Verified Reg', value: verifiedRegIncome },
+                { label: 'Pending Reg', value: pendingRegIncome },
+                { label: 'Sponsor Received', value: spon.kpis.receivedAmount },
+                { label: 'Total Expenses', value: totalExpenses }
+            ],
             sponsorshipFinancials: spon.charts.financials
         }
     };
