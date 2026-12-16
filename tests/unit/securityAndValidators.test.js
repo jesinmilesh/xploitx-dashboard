@@ -134,7 +134,8 @@ test('Data transformation pipeline encrypts fields, masks PII by role, signs pay
 
 test('decryptAtRest decrypts v2:k1 HKDF AES-256-GCM UTR values, v1 values, and passes plaintext through', () => {
     const nodeCrypto = require('crypto');
-    const secret = String(process.env.ENCRYPTION_MASTER_KEY || process.env.MESSAGE_ENCRYPTION_KEY || process.env.JWT_SECRET || 'dev-message-encryption-key-change-in-production').trim();
+    const { getMessageEncryptionKey } = require('../../backend/src/config/env');
+    const secret = String(process.env.ENCRYPTION_MASTER_KEY || getMessageEncryptionKey() || process.env.JWT_SECRET || '').trim();
     const key = Buffer.from(nodeCrypto.hkdfSync('sha256', Buffer.from(secret, 'utf8'), Buffer.from('xploitx-at-rest-v2', 'utf8'), Buffer.from('aes-256-gcm', 'utf8'), 32));
     const iv = nodeCrypto.randomBytes(12);
     const cipher = nodeCrypto.createCipheriv('aes-256-gcm', key, iv);
