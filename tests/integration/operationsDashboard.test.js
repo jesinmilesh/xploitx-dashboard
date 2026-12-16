@@ -241,6 +241,29 @@ describe('Operations & Intelligence Dashboard Integration & RBAC Suite', () => {
         assert.equal(fin.kpis.verifiedRegistrationIncome, 500);
         assert.equal(fin.kpis.netRecordedBalance, 20500);
 
+        // Shop purchase with bill proof image auto-approves and syncs into total expenses & charts
+        const sampleBill = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+        const shopExpRes = await fetch(`${baseUrl}/api/operations/expenses`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${superAdminToken}` },
+            body: JSON.stringify({ category: 'Shop Purchase', description: 'Ethernet Cables', amount: 1500, expense_date: '2026-12-07', department: 'Technical', supporting_doc: sampleBill })
+        });
+        assert.equal(shopExpRes.status, 201);
+        const { expense: shopExp } = await shopExpRes.json();
+        assert.equal(shopExp.approval_status, 'APPROVED');
+        assert.equal(shopExp.payment_status, 'PAID');
+
+        const finAfter = await (await fetch(`${baseUrl}/api/operations/financials?preset=custom&startDate=2026-12-01&endDate=2026-12-10`, { headers: { 'Authorization': `Bearer ${superAdminToken}` } })).json();
+        assert.equal(finAfter.kpis.totalRecordedExpenses, 6500);
+        assert.equal(finAfter.kpis.netRecordedBalance, 19000);
+        assert.equal(finAfter.expenses.find((e) => e.expense_id === shopExp.expense_id).supporting_doc, sampleBill);
+        assert.equal(finAfter.charts.dailySpend.find((d) => d.date === '2026-12-07').amount, 6500);
+        assert.ok(finAfter.charts.monthlySpend.some((m) => m.month === '2026-12' && m.amount === 6500));
+
+        const finPdf = await fetch(`${baseUrl}/api/operations/reports/export/financials?format=pdf`, { headers: { 'Authorization': `Bearer ${superAdminToken}` } });
+        assert.equal(finPdf.status, 200);
+        assert.equal(Buffer.from(await finPdf.arrayBuffer()).subarray(0, 4).toString(), '%PDF');
+
         const ov = await (await fetch(`${baseUrl}/api/operations/overview`, { headers: { 'Authorization': `Bearer ${superAdminToken}` } })).json();
         assert.equal(ov.kpis.registration.totalTeams, 1);
         assert.equal(ov.kpis.sponsorship.confirmedSponsors, 1);
