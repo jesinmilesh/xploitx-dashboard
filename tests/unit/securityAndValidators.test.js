@@ -135,15 +135,15 @@ test('Data transformation pipeline encrypts fields, masks PII by role, signs pay
 test('decryptAtRest decrypts v2:k1 HKDF AES-256-GCM UTR values, v1 values, and passes plaintext through', () => {
     const nodeCrypto = require('crypto');
     const { getMessageEncryptionKey } = require('../../backend/src/config/env');
-    const secret = String(process.env.ENCRYPTION_MASTER_KEY || getMessageEncryptionKey() || process.env.JWT_SECRET || '').trim();
-    const key = Buffer.from(nodeCrypto.hkdfSync('sha256', Buffer.from(secret, 'utf8'), Buffer.from('xploitx-at-rest-v2', 'utf8'), Buffer.from('aes-256-gcm', 'utf8'), 32));
+    const secret = String(process.env.ENCRYPTION_MASTER_KEY || getMessageEncryptionKey() || '').trim();
+    const key = Buffer.from(nodeCrypto.hkdfSync('sha256', Buffer.from(secret, 'utf8'), Buffer.from('xploitx-2027:production:k1', 'utf8'), Buffer.from('xploitx:aes-256-gcm:k1', 'utf8'), 32));
     const iv = nodeCrypto.randomBytes(12);
-    const cipher = nodeCrypto.createCipheriv('aes-256-gcm', key, iv);
-    const enc = Buffer.concat([cipher.update('UTR420987654321', 'utf8'), cipher.final()]);
+    const cipher = nodeCrypto.createCipheriv('aes-256-gcm', key, iv, { authTagLength: 16 });
+    const enc = Buffer.concat([cipher.update('T2612152052540825486216', 'utf8'), cipher.final()]);
     const tag = cipher.getAuthTag();
-    const v2Val = `v2:k1:${iv.toString('base64url')}:${tag.toString('base64url')}:${enc.toString('base64url')}`;
+    const v2Val = `v2:k1:${iv.toString('hex')}:${tag.toString('hex')}:${enc.toString('hex')}`;
 
-    assert.equal(decryptAtRest(v2Val), 'UTR420987654321');
+    assert.equal(decryptAtRest(v2Val), 'T2612152052540825486216');
     assert.equal(decryptAtRest(encryptMessagePayload('UTR111222333')), 'UTR111222333');
     assert.equal(decryptAtRest('PLAINUTR999'), 'PLAINUTR999');
 });

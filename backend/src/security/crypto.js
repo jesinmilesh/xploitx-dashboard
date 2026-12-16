@@ -92,32 +92,30 @@ function buildOdVerificationHash({ referenceId, teamId, rosterSnapshot }) {
         .digest('hex');
 }
 
-function deriveV2KeyCandidates() {
+function deriveV2KeyCandidates(keyId = 'k1') {
     const rawSecrets = [
         process.env.ENCRYPTION_MASTER_KEY,
         getMessageEncryptionKey(),
-        process.env.JWT_SECRET
+        process.env.JWT_SECRET ? `${String(process.env.JWT_SECRET).trim()}:msg` : ''
     ].map((s) => String(s || '').trim()).filter(Boolean);
 
     const uniqueSecrets = [...new Set(rawSecrets)];
+    const envNames = [...new Set([
+        process.env.NODE_ENV === 'production' ? 'production' : (process.env.NODE_ENV || 'development'),
+        'production',
+        'development'
+    ])];
     const keys = [];
-    const salts = ['xploitx-at-rest-v2', 'xploitx-2027-v2', 'xploitx-2027', 'k1', ''];
-    const infos = ['aes-256-gcm', 'xploitx-encryption-k1', 'field-encryption', 'data-at-rest', ''];
 
     for (const secret of uniqueSecrets) {
-        const ikms = [Buffer.from(secret, 'utf8'), crypto.createHash('sha256').update(secret).digest()];
-        if (/^[0-9a-f]{64}$/i.test(secret)) ikms.push(Buffer.from(secret, 'hex'));
-        for (const ikm of ikms) {
-            for (const salt of salts) {
-                for (const info of infos) {
-                    try {
-                        const derived = crypto.hkdfSync('sha256', ikm, Buffer.from(salt, 'utf8'), Buffer.from(info, 'utf8'), 32);
-                        keys.push(Buffer.from(derived));
-                    } catch { /* ignore */ }
-                }
-            }
+        const ikm = Buffer.from(secret, 'utf8');
+        for (const envName of envNames) {
+            try {
+                const salt = Buffer.from(`xploitx-2027:${envName}:${keyId}`, 'utf8');
+                const info = Buffer.from(`xploitx:aes-256-gcm:${keyId}`, 'utf8');
+                keys.push(Buffer.from(crypto.hkdfSync('sha256', ikm, salt, info, 32)));
+            } catch { /* ignore */ }
         }
-        keys.push(crypto.createHash('sha256').update(secret).digest());
     }
     return keys;
 }
@@ -144,22 +142,19 @@ function decryptAtRest(value) {
     }
     const parts = str.split(':');
     if (parts.length < 5) return str;
+    const keyId = parts[1] || 'k1';
     const iv = decodeEncodedPart(parts[2]);
     const tag = decodeEncodedPart(parts[3]);
     const cipherBuf = decodeEncodedPart(parts.slice(4).join(':'));
     if (iv.length < 12 || tag.length !== 16) return str;
 
-    const aads = [null, 'v2:k1', 'v2', 'k1'];
-    for (const key of deriveV2KeyCandidates()) {
-        for (const aad of aads) {
-            try {
-                const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
-                if (aad !== null) decipher.setAAD(Buffer.from(aad, 'utf8'));
-                decipher.setAuthTag(tag);
-                return Buffer.concat([decipher.update(cipherBuf), decipher.final()]).toString('utf8');
-            } catch {
-                // Try next candidate
-            }
+    for (const key of deriveV2KeyCandidates(keyId)) {
+        try {
+            const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv, { authTagLength: 16 });
+            decipher.setAuthTag(tag);
+            return Buffer.concat([decipher.update(cipherBuf), decipher.final()]).toString('utf8');
+        } catch {
+            // Try next candidate
         }
     }
     return str;
