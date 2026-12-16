@@ -101,17 +101,20 @@ function deriveV2KeyCandidates() {
 
     const uniqueSecrets = [...new Set(rawSecrets)];
     const keys = [];
-    const salts = ['xploitx-at-rest-v2', 'xploitx-2027-v2', 'k1', ''];
-    const infos = ['aes-256-gcm', 'xploitx-encryption-k1', 'field-encryption', ''];
+    const salts = ['xploitx-at-rest-v2', 'xploitx-2027-v2', 'xploitx-2027', 'k1', ''];
+    const infos = ['aes-256-gcm', 'xploitx-encryption-k1', 'field-encryption', 'data-at-rest', ''];
 
     for (const secret of uniqueSecrets) {
-        const ikm = Buffer.from(secret, 'utf8');
-        for (const salt of salts) {
-            for (const info of infos) {
-                try {
-                    const derived = crypto.hkdfSync('sha256', ikm, Buffer.from(salt, 'utf8'), Buffer.from(info, 'utf8'), 32);
-                    keys.push(Buffer.from(derived));
-                } catch { /* ignore */ }
+        const ikms = [Buffer.from(secret, 'utf8'), crypto.createHash('sha256').update(secret).digest()];
+        if (/^[0-9a-f]{64}$/i.test(secret)) ikms.push(Buffer.from(secret, 'hex'));
+        for (const ikm of ikms) {
+            for (const salt of salts) {
+                for (const info of infos) {
+                    try {
+                        const derived = crypto.hkdfSync('sha256', ikm, Buffer.from(salt, 'utf8'), Buffer.from(info, 'utf8'), 32);
+                        keys.push(Buffer.from(derived));
+                    } catch { /* ignore */ }
+                }
             }
         }
         keys.push(crypto.createHash('sha256').update(secret).digest());
@@ -146,13 +149,17 @@ function decryptAtRest(value) {
     const cipherBuf = decodeEncodedPart(parts.slice(4).join(':'));
     if (iv.length < 12 || tag.length !== 16) return str;
 
+    const aads = [null, 'v2:k1', 'v2', 'k1'];
     for (const key of deriveV2KeyCandidates()) {
-        try {
-            const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
-            decipher.setAuthTag(tag);
-            return Buffer.concat([decipher.update(cipherBuf), decipher.final()]).toString('utf8');
-        } catch {
-            // Try next candidate
+        for (const aad of aads) {
+            try {
+                const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+                if (aad !== null) decipher.setAAD(Buffer.from(aad, 'utf8'));
+                decipher.setAuthTag(tag);
+                return Buffer.concat([decipher.update(cipherBuf), decipher.final()]).toString('utf8');
+            } catch {
+                // Try next candidate
+            }
         }
     }
     return str;

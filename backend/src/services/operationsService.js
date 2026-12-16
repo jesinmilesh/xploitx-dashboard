@@ -154,7 +154,7 @@ async function getRegistrationAnalytics(query = {}) {
         const country = (leader && leader.country) ? leader.country : (intl ? 'International' : 'India');
         const college = (leader && leader.college) ? leader.college : ((tMembers.find((m) => m.college) || {}).college || '');
         const memberCount = tMembers.length;
-        const calculatedFee = intl ? 0 : (NATIONAL_PACKAGE_PRICING[memberCount] || (memberCount * 250));
+        const calculatedFee = intl ? 0 : (NATIONAL_PACKAGE_PRICING[memberCount] || (memberCount * 150));
         const effectiveFee = intl ? 0 : calculatedFee;
         return {
             registration_id: t.team_id,
@@ -183,7 +183,7 @@ async function getRegistrationAnalytics(query = {}) {
             payment_status: mapPaymentLabel(t.payment_verified),
             payment_verified: Number(t.payment_verified || 0),
             verification_status: Number(t.payment_verified) === 1 ? 'Approved' : (Number(t.payment_verified) === -1 ? 'Rejected' : 'Pending'),
-            per_member_fee_inr: intl ? 0 : 250,
+            per_member_fee_inr: intl ? 0 : 150,
             calculated_fee_inr: calculatedFee,
             amount_inr: effectiveFee,
             transaction_id: decryptAtRest(t.transaction_id || ''),
@@ -1544,7 +1544,7 @@ async function getFinancialOverview(query = {}) {
             netRecordedBalance: spon.kpis.receivedAmount + verifiedRegIncome - totalExpenses
         },
         registrationFinancials: {
-            perMemberFeeInr: 250,
+            perMemberFeeInr: 150,
             verifiedTeamsCount: verifiedTeams.length,
             pendingTeamsCount: pendingTeams.length,
             rejectedTeamsCount: rejectedTeams.length,

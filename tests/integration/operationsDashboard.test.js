@@ -238,8 +238,8 @@ describe('Operations & Intelligence Dashboard Integration & RBAC Suite', () => {
 
         const fin = await (await fetch(`${baseUrl}/api/operations/financials`, { headers: { 'Authorization': `Bearer ${superAdminToken}` } })).json();
         assert.equal(fin.kpis.totalRecordedExpenses, 5000);
-        assert.equal(fin.kpis.verifiedRegistrationIncome, 500);
-        assert.equal(fin.kpis.netRecordedBalance, 20500);
+        assert.equal(fin.kpis.verifiedRegistrationIncome, 300);
+        assert.equal(fin.kpis.netRecordedBalance, 20300);
 
         // Shop purchase with bill proof image auto-approves and syncs into total expenses & charts
         const sampleBill = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
@@ -255,7 +255,7 @@ describe('Operations & Intelligence Dashboard Integration & RBAC Suite', () => {
 
         const finAfter = await (await fetch(`${baseUrl}/api/operations/financials?preset=custom&startDate=2026-12-01&endDate=2026-12-10`, { headers: { 'Authorization': `Bearer ${superAdminToken}` } })).json();
         assert.equal(finAfter.kpis.totalRecordedExpenses, 6500);
-        assert.equal(finAfter.kpis.netRecordedBalance, 19000);
+        assert.equal(finAfter.kpis.netRecordedBalance, 18800);
         assert.equal(finAfter.expenses.find((e) => e.expense_id === shopExp.expense_id).supporting_doc, sampleBill);
         assert.equal(finAfter.charts.dailySpend.find((d) => d.date === '2026-12-07').amount, 6500);
         assert.ok(finAfter.charts.monthlySpend.some((m) => m.month === '2026-12' && m.amount === 6500));

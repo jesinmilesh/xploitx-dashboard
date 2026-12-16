@@ -272,7 +272,7 @@ window.OpsApp.modules = window.OpsApp.modules || {};
 
         root.innerHTML = `
             <div class="kpi-grid">
-                <div class="kpi-card"><div class="kpi-top">Registration Income (Verified)</div><div class="kpi-val" style="color:#00e676;">${fmtInr(k.verifiedRegistrationIncome)}</div><div class="kpi-sub">${rf.verifiedTeamsCount || 0} teams • ${rf.totalPayingParticipants || 0} members (₹250/head)</div></div>
+                <div class="kpi-card"><div class="kpi-top">Registration Income (Verified)</div><div class="kpi-val" style="color:#00e676;">${fmtInr(k.verifiedRegistrationIncome)}</div><div class="kpi-sub">${rf.verifiedTeamsCount || 0} teams • ${rf.totalPayingParticipants || 0} members (₹150/head)</div></div>
                 <div class="kpi-card"><div class="kpi-top">Pending Registration Income</div><div class="kpi-val" style="color:#f59e0b;">${fmtInr(k.pendingRegistrationIncome)}</div><div class="kpi-sub">${rf.pendingTeamsCount || 0} teams • ${rf.pendingParticipants || 0} members awaiting verify</div></div>
                 <div class="kpi-card"><div class="kpi-top">Expected Registration Total</div><div class="kpi-val">${fmtInr(k.totalExpectedRegistrationIncome)}</div><div class="kpi-sub">Rejected: ${fmtInr(k.rejectedRegistrationAmount)} (${rf.rejectedTeamsCount || 0} teams)</div></div>
                 <div class="kpi-card"><div class="kpi-top">Sponsorship Received</div><div class="kpi-val" style="color:#00e676;">${fmtInr(k.totalReceivedSponsorship)}</div><div class="kpi-sub">Committed: ${fmtInr(k.totalCommittedSponsorship)}</div></div>
@@ -309,7 +309,7 @@ window.OpsApp.modules = window.OpsApp.modules || {};
 
             <div class="panel">
                 <div class="section-hdr">
-                    <h3>Registration Fee Calculation Breakdown (₹250 / Member)</h3>
+                    <h3>Registration Fee Calculation Breakdown (₹150 / Member)</h3>
                     <span class="badge cyan">${(rf.teams || []).length} teams</span>
                 </div>
                 <div class="table-wrap"><table class="data-table"><thead><tr><th>Team ID</th><th>Team Name</th><th>Leader</th><th>Members</th><th>Fee Calculation</th><th>Total Fee</th><th>UTR / Txn ID</th><th>Payment Status</th></tr></thead><tbody>
@@ -318,7 +318,7 @@ window.OpsApp.modules = window.OpsApp.modules || {};
                         <td><strong>${esc(t.team_name)}</strong><div style="font-size:0.7rem;color:#64748b;">${esc(t.scope)} • ${esc(t.registration_date)}</div></td>
                         <td>${esc(t.leader_name)}<div style="font-size:0.7rem;color:#64748b;">${esc(t.leader_email)}</div></td>
                         <td style="font-family:var(--font-mono);font-weight:700;">${t.member_count}</td>
-                        <td style="font-family:var(--font-mono);color:#475569;">${t.scope === 'International' ? 'Online (Free)' : `${t.member_count} × ₹250`}</td>
+                        <td style="font-family:var(--font-mono);color:#475569;">${t.scope === 'International' ? 'Online (Free)' : `${t.member_count} × ₹150`}</td>
                         <td style="font-family:var(--font-mono);font-weight:800;">${fmtInr(t.amount_inr)}</td>
                         <td style="font-family:var(--font-mono);font-size:0.72rem;">${esc(t.transaction_id || '-')}</td>
                         <td><span class="badge ${t.payment_verified === 1 ? 'green' : t.payment_verified === -1 ? 'rose' : 'amber'}">${esc(t.payment_status)}</span></td>
